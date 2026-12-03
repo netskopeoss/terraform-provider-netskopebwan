@@ -121,8 +121,13 @@ Before touching any of this:
   and `WriteOnly`, and nothing between present and absent.
 - Do not "fix" the missing documentation. A test in `tools/tfdocs` fails if a
   name in `undocumented` reaches a generated page.
-- Import cannot reach another tenant: an import ID carries the object's identity
-  and nothing else, so an imported object is read in the provider's own tenant.
+- Import reaches another tenant only through the import ID: `tid-42/<id>`, or
+  `tid-42/<group_id>/<id>` for a nested object. `ImportState` is given the ID
+  and not the configuration, so `operating_tenant_id` in the resource block is
+  not seen, and the read after an import goes wherever the imported state says.
+  The form is undocumented with the attribute — not on the pages, not in the
+  invalid-ID error — and is recognised by its `tid-` prefix, not by its length
+  alone, so a mistyped `group_id/id` never becomes a tenant's host.
 - The value is spliced into the endpoint's host unchecked, so whoever sets it
   decides which host the provider's bearer token is sent to. It is an escape
   hatch for tooling, and it trusts its caller.

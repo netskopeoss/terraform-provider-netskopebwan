@@ -118,6 +118,25 @@ func TestImportExampleTakesTheParentAndTheID(t *testing.T) {
 	require.Equal(t, "terraform import netskopebwan_thing.example <id>\n", plain)
 }
 
+// TestImportBlockSaysWhatTheCommandSays keeps the two forms on a page in step:
+// both are rendered from the identity the runtime parses, so they cannot ask
+// for different IDs.
+func TestImportBlockSaysWhatTheCommandSays(t *testing.T) {
+	nested := genresource.Definition{
+		Name:   "nested",
+		Create: genresource.Operation{Method: "POST", Path: "/parents/{parent_id}/nested"},
+		Read:   genresource.Operation{Method: "GET", Path: "/parents/{parent_id}/nested/{id}"},
+	}
+
+	block := importBlockExample("netskopebwan_nested", nested)
+
+	require.Contains(t, block, "parent_id, id")
+	require.Contains(t, block, "import {\n  to = netskopebwan_nested.example\n  id = \"<parent_id>/<id>\"\n}\n")
+
+	plain := importBlockExample("netskopebwan_thing", thingDefinition(rschema.Schema{}))
+	require.Equal(t, "import {\n  to = netskopebwan_thing.example\n  id = \"<id>\"\n}\n", plain)
+}
+
 // TestDataSourceExampleShowsEveryWayToAddressTheObject covers the three shapes a
 // data source comes in: one object by id or filter, a collection, and an object
 // that hangs off a parent and cannot be found without it.
@@ -259,7 +278,7 @@ func TestEveryObjectHasAnExample(t *testing.T) {
 	for _, definition := range registry.Resources() {
 		dir := filepath.Join("..", "..", "examples", "resources", provider.TypeName+"_"+definition.Name)
 
-		for _, base := range []string{"resource.tf", "import.sh"} {
+		for _, base := range []string{"resource.tf", "import-by-string-id.tf", "import.sh"} {
 			_, err := os.Stat(filepath.Join(dir, base))
 			require.NoError(t, err, "%s has no %s; run make examples", definition.Name, base)
 		}

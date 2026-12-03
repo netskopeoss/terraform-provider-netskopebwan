@@ -55,8 +55,8 @@ distinctive fields).
 
 ## 4. Example and docs
 
-`make examples` writes a minimal example and an import command for the new object,
-and rewrites the existing ones so they follow the schema. Read what it produced.
+`make examples` writes a minimal example, an import block and an import command for
+the new object, and rewrites the existing ones so they follow the schema. Read what it produced.
 Every example in the repository is generated, and opens with a one-line marker
 saying so — which `make docs` takes back out of the code block it embeds the
 example into, so the block a practitioner copies is configuration alone. If an

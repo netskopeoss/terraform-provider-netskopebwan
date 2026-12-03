@@ -563,6 +563,14 @@ func TestImportStateAcceptsTheParentAndTheID(t *testing.T) {
 
 	require.True(t, resp.Diagnostics.HasError())
 	require.Contains(t, resp.Diagnostics.Errors()[0].Detail(), `Expected "group_id/id"`)
+
+	// An empty segment is not an id: "/nested-1" would read the collection at
+	// /groups//nested.
+	resp = &resource.ImportStateResponse{State: tfsdk.State{Schema: schema, Raw: nullValue(t, schema)}}
+	importer.ImportState(context.Background(), resource.ImportStateRequest{ID: "/nested-1"}, resp)
+
+	require.True(t, resp.Diagnostics.HasError())
+	require.Contains(t, resp.Diagnostics.Errors()[0].Detail(), `Expected "group_id/id"`)
 }
 
 // immutableDefinition mirrors a link monitor: the API offers no update.

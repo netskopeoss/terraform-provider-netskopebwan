@@ -291,13 +291,34 @@ func (r *genericResource) Delete(ctx context.Context, req resource.DeleteRequest
 // ImportState accepts the path placeholders of the resource, ending with its id,
 // joined by "/" — just "id" for most resources, "group_id/id" for one nested
 // under a parent.
+//
+// An object in another operating tenant is imported by prefixing that ID with
+// the tenant, spelled the way the endpoint's host spells it: "tid-42/id". The
+// prefix is the only way to say it. An import ID is all ImportState is given —
+// not the configuration, so an operating_tenant_id written in the resource block
+// is not seen — and the read that follows an import goes to the tenant the
+// imported state names. Without the prefix that is the provider's own tenant,
+// where an object of another tenant does not exist.
+//
+// The tenant form is recognised by its prefix as well as by its length, and the
+// error for a malformed ID does not mention it, for the reasons the attribute is
+// undocumented: see OperatingTenantAttribute. The length alone would be
+// unambiguous, but would read a mistyped "group_id/id" given to a resource that
+// is not nested as a tenant, and send the provider's token to that tenant's host.
 func (r *genericResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	r.prepare(ctx)
 
 	names := r.def.IdentityAttributes()
 	parts := strings.Split(req.ID, "/")
 
-	if len(parts) != len(names) {
+	if len(parts) == len(names)+1 {
+		if tenant, ok := strings.CutPrefix(parts[0], operatingTenantImportPrefix); ok && tenant != "" {
+			resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root(OperatingTenantAttribute), tenant)...)
+			parts = parts[1:]
+		}
+	}
+
+	if len(parts) != len(names) || slices.Contains(parts, "") {
 		resp.Diagnostics.AddError(
 			"Invalid import ID",
 			fmt.Sprintf("Expected %q, got %q.", strings.Join(names, "/"), req.ID),

@@ -106,8 +106,9 @@ func runExamples(args []string) error {
 		}
 
 		for base, content := range map[string]string{
-			"resource.tf": resourceExample(ctx, typeName, definition, schema),
-			"import.sh":   importExample(typeName, definition),
+			"resource.tf":            resourceExample(ctx, typeName, definition, schema),
+			"import-by-string-id.tf": importBlockExample(typeName, definition),
+			"import.sh":              importExample(typeName, definition),
 		} {
 			result, err := writeExample(filepath.Join(dir, base), content)
 			if err != nil {
@@ -395,6 +396,32 @@ func resourceExample(ctx context.Context, typeName string, definition genresourc
 // importExample renders the import command, taking the shape of the id from the
 // definition the runtime parses it with.
 func importExample(typeName string, definition genresource.Definition) string {
+	var out strings.Builder
+
+	out.WriteString(importComment(definition))
+	fmt.Fprintf(&out, "terraform import %s.%s %s\n", typeName, exampleLabel, importID(definition))
+
+	return out.String()
+}
+
+// importBlockExample renders the same import as an import block, which is how
+// Terraform 1.5 and later import as part of a plan — reviewable, and repeatable
+// in a configuration rather than typed once at a shell. tfplugindocs finds it by
+// its file name and puts it on the page above the command.
+func importBlockExample(typeName string, definition genresource.Definition) string {
+	var out strings.Builder
+
+	out.WriteString(importComment(definition))
+	out.WriteString("import {\n")
+	fmt.Fprintf(&out, "  to = %s.%s\n", typeName, exampleLabel)
+	fmt.Fprintf(&out, "  id = %q\n", importID(definition))
+	out.WriteString("}\n")
+
+	return out.String()
+}
+
+// importID renders the import ID as placeholders, one per identity attribute.
+func importID(definition genresource.Definition) string {
 	names := definition.IdentityAttributes()
 	values := make([]string, 0, len(names))
 
@@ -402,18 +429,21 @@ func importExample(typeName string, definition genresource.Definition) string {
 		values = append(values, "<"+name+">")
 	}
 
-	var out strings.Builder
+	return strings.Join(values, "/")
+}
 
-	if len(names) > 1 {
-		fmt.Fprintf(&out,
-			"# This object lives under another, so importing it takes the ids of both, in\n"+
-				"# the order the API's own path has them: %s.\n",
-			strings.Join(names, ", "))
+// importComment explains an ID made of more than the object's own id, which is
+// the one thing about an import a placeholder cannot say.
+func importComment(definition genresource.Definition) string {
+	names := definition.IdentityAttributes()
+	if len(names) < 2 {
+		return ""
 	}
 
-	fmt.Fprintf(&out, "terraform import %s.%s %s\n", typeName, exampleLabel, strings.Join(values, "/"))
-
-	return out.String()
+	return fmt.Sprintf(
+		"# This object lives under another, so importing it takes the ids of both, in\n"+
+			"# the order the API's own path has them: %s.\n",
+		strings.Join(names, ", "))
 }
 
 // dataSourceExample renders however many data blocks it takes to show the ways the
