@@ -125,6 +125,32 @@ func stringMembers(value tftypes.Value, names []string) (map[string]string, erro
 	return out, nil
 }
 
+// optionalString reads one top-level attribute of an object value that may be
+// left unset, which reads as "". An attribute the object does not have reads the
+// same way: nothing was said.
+func optionalString(value tftypes.Value, name string) (string, error) {
+	if value.IsNull() || !value.IsKnown() {
+		return "", nil
+	}
+
+	var members map[string]tftypes.Value
+	if err := value.As(&members); err != nil {
+		return "", err
+	}
+
+	member, ok := members[name]
+	if !ok || member.IsNull() || !member.IsKnown() {
+		return "", nil
+	}
+
+	var text string
+	if err := member.As(&text); err != nil {
+		return "", fmt.Errorf("%s: %w", name, err)
+	}
+
+	return text, nil
+}
+
 // skipSet lists the attributes that must not appear in a request body or query
 // string because they are already part of the path.
 func skipSet(names []string) map[string]bool {

@@ -70,7 +70,12 @@ second place to keep in step:
   stands for one object out of it rather than the list: its schema comes from the
   collection's elements and the object is found by walking the collection, which
   is the only way an object the API never serves on its own gets a data source of
-  its own.
+  its own;
+- a resource's identity is its path placeholders and `id`, the same parts its
+  import ID joins with `/`;
+- a resource whose collection the API serves gets a list resource of the same
+  name, taking the parent it lives under and, where the collection can be
+  filtered, `filter`.
 
 ## Objects the API describes as several shapes
 
@@ -267,6 +272,38 @@ Not every object has an endpoint that serves one of it — an app category, an a
 event and the software catalogue are only ever listed. Those data sources exist
 anyway and are used the same way; the provider finds the object by walking the
 collection, so an id that is not in it is an error rather than empty state.
+
+### Bringing existing objects under Terraform
+
+Every resource can be imported by its id, or by its parent's id and its own for
+an object that lives under another (each resource's page gives the shape). With
+Terraform 1.12 or later the import block can name the object's identity instead
+of a string:
+
+```hcl
+import {
+  to = netskopebwan_address_object.web
+  identity = {
+    group_id = "6501f0c2e4b0a1b2c3d4e5f6"
+    id       = "6501f0c2e4b0a1b2c3d4e5f7"
+  }
+}
+```
+
+With Terraform 1.14 or later there is no need to know the ids at all. Every
+resource has a list resource of the same name, and `terraform query` finds the
+objects that already exist and writes the import blocks — and, with
+`-generate-config-out`, the configuration — for them. In a `.tfquery.hcl` file:
+
+```hcl
+list "netskopebwan_segment" "all" {
+  provider = netskopebwan
+}
+```
+
+```shell
+terraform query -generate-config-out=segments.tf
+```
 
 ## Objects the provider does not model in full
 

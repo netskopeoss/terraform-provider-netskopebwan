@@ -31,6 +31,12 @@ type Definition struct {
 	// replaces the object.
 	Update Operation
 	Delete Operation
+	// List is the collection the objects are listed from, which is what gives the
+	// resource a list resource for `terraform query`. Unset where the API serves
+	// no such collection.
+	List Operation
+	// ListFilter reports whether List takes the API's `filter` parameter.
+	ListFilter bool
 	// RawJSONAttributes holds dot-separated paths of string attributes carrying
 	// an embedded JSON document.
 	RawJSONAttributes []string

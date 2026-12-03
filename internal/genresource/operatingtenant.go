@@ -71,26 +71,7 @@ func operatingTenantDataSourceAttribute() dschema.Attribute {
 // value. An absent one means the provider's own tenant, which is what almost
 // every object says.
 func operatingTenantOf(value tftypes.Value) (string, error) {
-	if value.IsNull() || !value.IsKnown() {
-		return "", nil
-	}
-
-	var members map[string]tftypes.Value
-	if err := value.As(&members); err != nil {
-		return "", err
-	}
-
-	member, ok := members[OperatingTenantAttribute]
-	if !ok || member.IsNull() || !member.IsKnown() {
-		return "", nil
-	}
-
-	var text string
-	if err := member.As(&text); err != nil {
-		return "", err
-	}
-
-	return text, nil
+	return optionalString(value, OperatingTenantAttribute)
 }
 
 // clientFor returns the client addressing the operating tenant named in value,

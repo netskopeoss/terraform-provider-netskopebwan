@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -36,6 +37,7 @@ func (p *testProvider) Schema(context.Context, provider.SchemaRequest, *provider
 func (p *testProvider) Configure(_ context.Context, _ provider.ConfigureRequest, resp *provider.ConfigureResponse) {
 	resp.ResourceData = p.meta
 	resp.DataSourceData = p.meta
+	resp.ListResourceData = p.meta
 }
 
 func (p *testProvider) Resources(context.Context) []func() resource.Resource {
@@ -49,6 +51,18 @@ func (p *testProvider) Resources(context.Context) []func() resource.Resource {
 }
 
 func (p *testProvider) DataSources(context.Context) []func() datasource.DataSource { return nil }
+
+func (p *testProvider) ListResources(context.Context) []func() list.ListResource {
+	var out []func() list.ListResource
+
+	for _, def := range p.definitions {
+		if def.List.Supported() {
+			out = append(out, NewListResource(def))
+		}
+	}
+
+	return out
+}
 
 // protocolServer configures a provider serving defs with meta, the way
 // Terraform does before any resource operation.

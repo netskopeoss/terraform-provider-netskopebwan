@@ -105,6 +105,7 @@ func runSchema(args []string) error {
 				"resource_schemas":          renderSchemas(schema.ResourceSchemas),
 				"data_source_schemas":       renderSchemas(schema.DataSourceSchemas),
 				"resource_identity_schemas": renderIdentitySchemas(identities.IdentitySchemas),
+				"list_resource_schemas":     renderSchemas(schema.ListResourceSchemas),
 			},
 		},
 	}

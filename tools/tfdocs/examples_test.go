@@ -299,10 +299,62 @@ func TestEveryObjectHasAnExample(t *testing.T) {
 		}
 	}
 
+	for _, definition := range registry.Resources() {
+		if !definition.List.Supported() {
+			continue
+		}
+
+		path := filepath.Join("..", "..", "examples", "list-resources", provider.TypeName+"_"+definition.Name, "list-resource.tfquery.hcl")
+
+		_, err := os.Stat(path)
+		require.NoError(t, err, "%s has no list-resource.tfquery.hcl; run make examples", definition.Name)
+	}
+
 	for _, definition := range registry.DataSources() {
 		path := filepath.Join("..", "..", "examples", "data-sources", provider.TypeName+"_"+definition.Name, "data-source.tf")
 
 		_, err := os.Stat(path)
 		require.NoError(t, err, "%s has no data-source.tf; run make examples", definition.Name)
+	}
+}
+
+// TestListExampleNamesTheParent covers the three shapes a `list` block comes in:
+// nothing to say, a parent to name, and a filter the API takes, which is shown
+// but left commented out so the example still finds everything.
+func TestListExampleNamesTheParent(t *testing.T) {
+	ctx := context.Background()
+
+	plain := genresource.Definition{
+		Name:   "thing",
+		Schema: func(context.Context) rschema.Schema { return rschema.Schema{} },
+		Read:   genresource.Operation{Method: "GET", Path: "/things/{id}"},
+		List:   genresource.Operation{Method: "GET", Path: "/things"},
+	}
+
+	schema, err := listResourceSchema(ctx, plain)
+	require.NoError(t, err)
+	require.NotContains(t, schema, genresource.OperatingTenantAttribute)
+	require.Equal(t, "list \"netskopebwan_thing\" \"example\" {\n  provider = netskopebwan\n}\n",
+		listExample(ctx, "netskopebwan_thing", plain, schema))
+
+	nested := plain
+	nested.Read = genresource.Operation{Method: "GET", Path: "/parents/{parent_id}/things"}
+	nested.List = nested.Read
+	nested.ListFilter = true
+
+	schema, err = listResourceSchema(ctx, nested)
+	require.NoError(t, err)
+
+	example := listExample(ctx, "netskopebwan_thing", nested, schema)
+	require.Contains(t, example, "  config {\n    parent_id = \"6501f0c2e4b0a1b2c3d4e5f6\"\n    # filter = ")
+}
+
+func TestSidebarTitlesDropTheKindOfPage(t *testing.T) {
+	for title, want := range map[string]string{
+		"netskopebwan_segment Resource - netskopebwan":      "netskopebwan_segment",
+		"netskopebwan_segment List Resource - netskopebwan": "netskopebwan_segment",
+		"netskopebwan_segment Data Source - netskopebwan":   "netskopebwan_segment",
+	} {
+		require.Equal(t, want, titleOf(`page_title: "`+title+`"`, "x.md"), title)
 	}
 }

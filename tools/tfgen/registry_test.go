@@ -327,3 +327,69 @@ func TestPascalMatchesTheFrameworkGenerator(t *testing.T) {
 		require.Equal(t, expected, pascal(name), name)
 	}
 }
+
+// TestRegistryListsAResourceFromTheCollectionItsReadBelongsTo covers the list
+// resource each resource gets for `terraform query`: the collection one segment
+// above a read by id, or the read itself for an object refreshed by walking its
+// collection, with a filter only where the API takes one, and nothing at all
+// where the API serves no collection to list.
+func TestRegistryListsAResourceFromTheCollectionItsReadBelongsTo(t *testing.T) {
+	config := write(t, "generator_config.yml", `resources:
+`+crud("segment", "/segments")+crud("tag", "/tags")+`  member:
+    create: {path: "/groups/{group_id}/members", method: POST}
+    read: {path: "/groups/{group_id}/members", method: GET}
+    delete: {path: "/groups/{group_id}/members/{id}", method: DELETE}
+  orphan:
+    create: {path: "/orphans", method: POST}
+    read: {path: "/orphans/{id}", method: GET}
+    delete: {path: "/orphans/{id}", method: DELETE}
+`)
+
+	spec := write(t, "spec.json", `{
+		"provider": {"name": "bwan"},
+		"resources": [
+			{"name": "segment", "schema": {"attributes": [`+nameAttribute+`]}},
+			{"name": "tag", "schema": {"attributes": [`+nameAttribute+`]}},
+			{"name": "member", "schema": {"attributes": [`+nameAttribute+`]}},
+			{"name": "orphan", "schema": {"attributes": [`+nameAttribute+`]}}
+		]
+	}`)
+
+	// /orphans has no GET: an orphan is created and read by id, never listed.
+	openapi := write(t, "openapi.yaml", `
+paths:
+  /segments:
+    get:
+      parameters:
+        - {name: filter, in: query, schema: {type: string}}
+  /tags:
+    get:
+      parameters:
+        - {name: after, in: query, schema: {type: string}}
+  /groups/{group_id}/members:
+    get: {}
+  /orphans:
+    post: {}
+`)
+
+	source, err := generateRegistry(config, spec, openapi, "example.com/mod")
+	require.NoError(t, err)
+
+	entries := map[string]string{}
+
+	for _, entry := range strings.Split(string(source), "\t\t{\n")[1:] {
+		name := strings.TrimSpace(strings.SplitN(entry, "\n", 2)[0])
+		// gofmt aligns the fields of an entry, so spacing is not compared.
+		entries[strings.Trim(strings.TrimSuffix(strings.TrimPrefix(name, "Name:"), ","), ` "`)] = strings.Join(strings.Fields(entry), " ")
+	}
+
+	require.Contains(t, entries["segment"], `List: genresource.Operation{Method: "GET", Path: "/segments"}`)
+	require.Contains(t, entries["segment"], `ListFilter: true`)
+
+	require.Contains(t, entries["tag"], `List: genresource.Operation{Method: "GET", Path: "/tags"}`)
+	require.NotContains(t, entries["tag"], `ListFilter`)
+
+	require.Contains(t, entries["member"], `List: genresource.Operation{Method: "GET", Path: "/groups/{group_id}/members"}`)
+
+	require.NotContains(t, entries["orphan"], `List:`)
+}
