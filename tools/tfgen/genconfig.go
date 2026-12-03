@@ -23,7 +23,51 @@ const (
 	// renames, for the same reason renames live at the top level: the field
 	// being dropped is shared with whatever schema is taking its name over.
 	dropsKey = "x_terraform_drops"
+	// declinedKey holds the API paths the provider deliberately does not expose,
+	// each with the reason, so that prep can name every other path it finds.
+	declinedKey = "x_terraform_declined"
 )
+
+// readCoverage reads the paths the configuration accounts for: those an object
+// exposes, and those declined with a reason. Prep warns about every spec path that
+// is neither, which is what makes an endpoint the API adds visible on the next
+// generation rather than only to whoever thinks to compare the two.
+func readCoverage(path string) ([]string, map[string]string, error) {
+	doc, err := readYAML(path)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	var exposed []string
+
+	for _, kind := range []string{"resources", "data_sources"} {
+		objects, _ := doc[kind].(map[string]any)
+
+		for _, name := range slices.Sorted(maps.Keys(objects)) {
+			object, _ := objects[name].(map[string]any)
+
+			for _, operation := range operationPaths(object) {
+				if !slices.Contains(exposed, operation) {
+					exposed = append(exposed, operation)
+				}
+			}
+		}
+	}
+
+	raw, _ := doc[declinedKey].(map[string]any)
+	declined := make(map[string]string, len(raw))
+
+	for _, apiPath := range slices.Sorted(maps.Keys(raw)) {
+		reason := stringOr(raw[apiPath])
+		if reason == "" {
+			return nil, nil, fmt.Errorf("%s: %s.%s gives no reason, and the reason is the point of the entry", path, declinedKey, apiPath)
+		}
+
+		declined[apiPath] = reason
+	}
+
+	return exposed, declined, nil
+}
 
 // readRenames reads the fields whose Terraform name has to differ from the name
 // the API uses.

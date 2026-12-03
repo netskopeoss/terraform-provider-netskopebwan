@@ -849,7 +849,7 @@ func trimmedComponentNames(refs []string) []string {
 			return nil
 		}
 
-		trimmed[i] = snake(short)
+		trimmed[i] = snake(withoutRequestSuffix(short))
 	}
 
 	if !unique(trimmed) {
@@ -857,6 +857,28 @@ func trimmedComponentNames(refs []string) []string {
 	}
 
 	return trimmed
+}
+
+// requestSuffixes are what the spec appends to the component of a branch's
+// request form when it differs from the form read back.
+var requestSuffixes = []string{"Create", "Update"}
+
+// withoutRequestSuffix names a branch's request form after the form itself, so
+// that it and the form read back land in the same block.
+//
+// A PagerDuty notification channel is written as NotificationChannelPagerDutyCreate,
+// carrying the routing key, and read back as NotificationChannelPagerDuty, which
+// does not. The generator merges a resource's request and response schemas by
+// attribute name, so named apart they became two blocks — one the practitioner
+// sets and nothing reads, one that is read and nobody can set.
+func withoutRequestSuffix(name string) string {
+	for _, suffix := range requestSuffixes {
+		if short, ok := strings.CutSuffix(name, suffix); ok && short != "" {
+			return short
+		}
+	}
+
+	return name
 }
 
 // commonPrefix returns the longest shared prefix that ends on a word boundary, so

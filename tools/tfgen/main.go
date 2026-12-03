@@ -100,6 +100,13 @@ func runPrep(args []string) error {
 		for _, collection := range elements {
 			prep.ClaimElement(collection)
 		}
+
+		exposed, declined, err := readCoverage(*config)
+		if err != nil {
+			return err
+		}
+
+		prep.Account(exposed, declined)
 	}
 
 	prep.Run()
