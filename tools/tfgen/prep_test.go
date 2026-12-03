@@ -325,6 +325,52 @@ paths:
 	require.Equal(t, []string{"group_id", "id", "sort-by"}, names)
 }
 
+// TestPrepInlinesSharedParameters covers a spec declaring the collection
+// parameters once, as components: what reads a parameter by its name and `in`
+// has to see it on the operation, and each operation needs a copy of its own,
+// since later steps rewrite parameters in place.
+func TestPrepInlinesSharedParameters(t *testing.T) {
+	doc, warnings := runPrepOn(t, `
+components:
+  parameters:
+    SearchFilter: {name: filter, in: query, schema: {type: string}}
+    GroupID: {name: group-id, in: path, required: true, schema: {type: string}}
+paths:
+  /groups/{group-id}/things:
+    get:
+      parameters:
+        - $ref: '#/components/parameters/GroupID'
+        - $ref: '#/components/parameters/SearchFilter'
+  /others:
+    get:
+      parameters:
+        - $ref: '#/components/parameters/SearchFilter'
+        - $ref: '#/components/parameters/Missing'
+`)
+
+	require.Equal(t, []string{`get /others: unresolved parameter $ref "#/components/parameters/Missing", left as-is`}, warnings)
+
+	parametersOf := func(path string) []any {
+		item, _ := doc["paths"].(map[string]any)[path].(map[string]any)
+		operation, _ := item["get"].(map[string]any)
+		parameters, _ := operation["parameters"].([]any)
+
+		return parameters
+	}
+
+	things := parametersOf("/groups/{group_id}/things")
+	require.Len(t, things, 2)
+	require.Equal(t, "group_id", things[0].(map[string]any)["name"], "an inlined path parameter is renamed like any other")
+	require.Equal(t, "filter", things[1].(map[string]any)["name"])
+
+	others := parametersOf("/others")
+	require.Equal(t, "query", others[0].(map[string]any)["in"])
+	require.Contains(t, others[1], "$ref")
+
+	others[0].(map[string]any)["name"] = "changed"
+	require.Equal(t, "filter", things[1].(map[string]any)["name"], "operations share no parameter object")
+}
+
 func TestPrepDropClearsTheWayForARename(t *testing.T) {
 	doc := parse(t, `
 components:

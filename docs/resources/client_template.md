@@ -24,38 +24,38 @@ resource "netskopebwan_client_template" "example" {
 
 ### Required
 
-- `name` (String)
-- `policy_id` (String)
+- `name` (String) Display name of the client template.
+- `policy_id` (String) Identifier of the policy applied to the clients on this template.
 
 ### Optional
 
-- `allow_disable_client` (Boolean)
-- `allow_unmanaged` (Boolean)
-- `assign_ip_from_template` (Boolean, Deprecated)
-- `dns_servers` (List of String)
-- `dns_suffixes` (List of String)
-- `dtls` (Boolean)
-- `enabled` (Boolean)
-- `enforce_route` (Boolean)
-- `fail_close` (Boolean)
-- `idp_authentication` (Attributes) (see [below for nested schema](#nestedatt--idp_authentication))
-- `ipv4_pool_range` (Attributes List) (see [below for nested schema](#nestedatt--ipv4_pool_range))
-- `labels` (List of String)
-- `mtu_bytes` (Number)
-- `multi_link_support` (String) Multilink support type Must be one of: `active_active`, `active_standby`, `none`.
-- `on_demand` (Boolean)
-- `on_premise_detection` (Attributes) (see [below for nested schema](#nestedatt--on_premise_detection))
-- `software_version` (String)
-- `start_before_logon` (Boolean)
-- `vif_enabled` (Boolean)
+- `allow_disable_client` (Boolean) Whether the end user is allowed to turn the client off.
+- `allow_unmanaged` (Boolean) Whether the tunnel may come up on a device that is not managed.
+- `assign_ip_from_template` (Boolean, Deprecated) Deprecated. Whether client addresses are allocated from this template's IPv4 pool rather than from the hub pool.
+- `dns_servers` (List of String) IPv4 addresses of the DNS servers given to the client. At most 10.
+- `dns_suffixes` (List of String) DNS search suffixes given to the client. At most 10.
+- `dtls` (Boolean) Whether the client tunnel uses DTLS.
+- `enabled` (Boolean) Whether the template is in use.
+- `enforce_route` (Boolean) Whether routes for connected private (RFC 1918) subnets are installed over the virtual interface at a lower metric, so that traffic prefers the tunnel.
+- `fail_close` (Boolean) Whether traffic to private (RFC 1918) addresses is blocked while the tunnel is down, apart from DHCP and DNS.
+- `idp_authentication` (Attributes) Interactive authentication of the end user against the identity provider. (see [below for nested schema](#nestedatt--idp_authentication))
+- `ipv4_pool_range` (Attributes List) Address pools that client virtual addresses are allocated from. (see [below for nested schema](#nestedatt--ipv4_pool_range))
+- `labels` (List of String) Labels applied to the client template, for grouping and search.
+- `mtu_bytes` (Number) MTU of the virtual interface, in bytes.
+- `multi_link_support` (String) How the client uses more than one link. Must be one of: `active_active`, `active_standby`, `none`.
+- `on_demand` (Boolean) Whether the end user decides when the tunnel is established, rather than it connecting on its own.
+- `on_premise_detection` (Attributes) How the client decides that it is already on the corporate network, in which case it does not tunnel. (see [below for nested schema](#nestedatt--on_premise_detection))
+- `software_version` (String) Client software version that the clients on this template run.
+- `start_before_logon` (Boolean) Whether the tunnel is brought up when the device starts, before a user logs on.
+- `vif_enabled` (Boolean) Whether the client uses a virtual network interface.
 
 ### Read-Only
 
-- `created_at` (String)
-- `created_by` (Attributes) (see [below for nested schema](#nestedatt--created_by))
-- `id` (String) Client Template ID
-- `modified_at` (String)
-- `modified_by` (Attributes) (see [below for nested schema](#nestedatt--modified_by))
+- `created_at` (String) Time when the object was created, in RFC 3339 format.
+- `created_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--created_by))
+- `id` (String) Unique identifier, assigned when the object is created.
+- `modified_at` (String) Time when the object was last changed, in RFC 3339 format.
+- `modified_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--modified_by))
 - `rank` (Number)
 
 <a id="nestedatt--idp_authentication"></a>
@@ -63,10 +63,10 @@ resource "netskopebwan_client_template" "example" {
 
 Optional:
 
-- `enabled` (Boolean)
-- `force_every_logon` (Boolean)
-- `grace_period` (Number) Duration in seconds
-- `re_authentication_interval` (Number) Duration in seconds
+- `enabled` (Boolean) Whether the end user must authenticate against the identity provider.
+- `force_every_logon` (Boolean) Whether the end user must authenticate again at every logon.
+- `grace_period` (Number) A length of time, in seconds.
+- `re_authentication_interval` (Number) A length of time, in seconds.
 
 
 <a id="nestedatt--ipv4_pool_range"></a>
@@ -74,8 +74,8 @@ Optional:
 
 Required:
 
-- `end` (String)
-- `start` (String)
+- `end` (String) Last IPv4 address in the pool.
+- `start` (String) First IPv4 address in the pool.
 
 
 <a id="nestedatt--on_premise_detection"></a>
@@ -83,23 +83,23 @@ Required:
 
 Optional:
 
-- `auto_detection` (Boolean)
-- `dns` (Attributes List) (see [below for nested schema](#nestedatt--on_premise_detection--dns))
-- `enabled` (Boolean)
-- `http` (Attributes List) (see [below for nested schema](#nestedatt--on_premise_detection--http))
+- `auto_detection` (Boolean) Whether the client detects the corporate network on its own, rather than using the probes below.
+- `dns` (Attributes List) IPv4 addresses of the DNS servers that the client probes. (see [below for nested schema](#nestedatt--on_premise_detection--dns))
+- `enabled` (Boolean) Whether on-premises detection is active.
+- `http` (Attributes List) IPv4 addresses that the client probes over HTTP. (see [below for nested schema](#nestedatt--on_premise_detection--http))
 
 Read-Only:
 
-- `dns_config` (Attributes List) (see [below for nested schema](#nestedatt--on_premise_detection--dns_config))
-- `http_config` (Attributes List) (see [below for nested schema](#nestedatt--on_premise_detection--http_config))
+- `dns_config` (Attributes List) DNS probes, each with the server to query and the domain to resolve. (see [below for nested schema](#nestedatt--on_premise_detection--dns_config))
+- `http_config` (Attributes List) HTTP probes, each with the address to reach and how long to wait for it. (see [below for nested schema](#nestedatt--on_premise_detection--http_config))
 
 <a id="nestedatt--on_premise_detection--dns"></a>
 ### Nested Schema for `on_premise_detection.dns`
 
 Optional:
 
-- `ip` (String)
-- `search_domain` (String)
+- `ip` (String) IPv4 address of the DNS server to probe.
+- `search_domain` (String) Domain that the client resolves against the server.
 
 
 <a id="nestedatt--on_premise_detection--http"></a>
@@ -107,8 +107,8 @@ Optional:
 
 Optional:
 
-- `connection_timeout` (Number) Duration in seconds
-- `ip` (String)
+- `connection_timeout` (Number) A length of time, in seconds.
+- `ip` (String) IPv4 address to probe.
 
 
 <a id="nestedatt--on_premise_detection--dns_config"></a>
@@ -116,8 +116,8 @@ Optional:
 
 Read-Only:
 
-- `ip` (String)
-- `search_domain` (String)
+- `ip` (String) IPv4 address of the DNS server to probe.
+- `search_domain` (String) Domain that the client resolves against the server.
 
 
 <a id="nestedatt--on_premise_detection--http_config"></a>
@@ -125,8 +125,8 @@ Read-Only:
 
 Read-Only:
 
-- `connection_timeout` (Number) Duration in seconds
-- `ip` (String)
+- `connection_timeout` (Number) A length of time, in seconds.
+- `ip` (String) IPv4 address to probe.
 
 
 
@@ -135,8 +135,8 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 
 <a id="nestedatt--modified_by"></a>
@@ -144,8 +144,8 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 ## Import
 

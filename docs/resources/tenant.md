@@ -24,35 +24,35 @@ resource "netskopebwan_tenant" "example" {
 
 ### Required
 
-- `domains` (List of String)
-- `name` (String)
+- `domains` (List of String) Domains that the tenant is reachable on. The first one is used to build `public_url`.
+- `name` (String) Display name of the tenant.
 
 ### Optional
 
-- `description` (String)
-- `enabled` (Boolean)
-- `labels` (List of String)
-- `type` (String) Must be one of: `master_msp`, `msp`, `network`, `operator`.
+- `description` (String) Free-form description of the tenant.
+- `enabled` (Boolean) Whether the tenant is enabled. A disabled tenant cannot be used.
+- `labels` (List of String) Labels applied to the tenant, for grouping and search.
+- `type` (String) The kind of tenant, which determines what it is allowed to manage. Must be one of: `master_msp`, `msp`, `network`, `operator`.
 
 ### Read-Only
 
-- `created_at` (String)
-- `created_by` (Attributes) (see [below for nested schema](#nestedatt--created_by))
-- `id` (String) Tenant ID or "current"
-- `modified_at` (String)
-- `modified_by` (Attributes) (see [below for nested schema](#nestedatt--modified_by))
-- `parent_id` (String)
-- `perma_url` (String)
-- `public_url` (String)
-- `skope_url` (String)
+- `created_at` (String) Time when the object was created, in RFC 3339 format.
+- `created_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--created_by))
+- `id` (String) Unique identifier, assigned when the object is created.
+- `modified_at` (String) Time when the object was last changed, in RFC 3339 format.
+- `modified_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--modified_by))
+- `parent_id` (String) Identifier of the tenant that this one belongs to.
+- `perma_url` (String) Permanent URL of the tenant, built from its identifier. It does not change when the domains change.
+- `public_url` (String) URL of the tenant, built from its first domain. Falls back to `perma_url` when no domain is set.
+- `skope_url` (String) URL of the Netskope tenant taken from the default Netskope cloud account, when one is configured.
 
 <a id="nestedatt--created_by"></a>
 ### Nested Schema for `created_by`
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 
 <a id="nestedatt--modified_by"></a>
@@ -60,8 +60,8 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 ## Import
 

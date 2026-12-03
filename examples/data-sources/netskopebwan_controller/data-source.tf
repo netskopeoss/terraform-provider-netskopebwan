@@ -6,5 +6,5 @@ data "netskopebwan_controller" "by_id" {
 
 # ...or by a filter, which has to match exactly one object.
 data "netskopebwan_controller" "by_filter" {
-  filter = "name eq \"example\""
+  filter = "name: example"
 }

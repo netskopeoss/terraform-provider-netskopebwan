@@ -15,7 +15,6 @@ description: |-
 ```terraform
 resource "netskopebwan_controller" "example" {
   operator_nrn = "<operator_nrn>"
-  public_ipv4  = "<public_ipv4>"
   version      = "<version>"
 }
 ```
@@ -25,35 +24,35 @@ resource "netskopebwan_controller" "example" {
 
 ### Required
 
-- `operator_nrn` (String) Operator NRN
-- `public_ipv4` (String) Public IPv4
-- `version` (String) Version of the controller
+- `operator_nrn` (String) Resource name of the controller operator that manages this controller.
+- `version` (String) Software version that the controller runs.
 
 ### Optional
 
-- `provision` (Boolean) Indicates if the controller is provisioned
-- `replicas` (Number) Number of replicas for the controller
-- `resource_request` (Attributes) Resource request for the controller (see [below for nested schema](#nestedatt--resource_request))
+- `provision` (Boolean) Whether the controller has been provisioned.
+- `public_ipv4` (String) Public IPv4 address of the controller. Defaults to an unused address of the operator.
+- `replicas` (Number) Number of controller replicas to run.
+- `resource_request` (Attributes) Compute resources reserved for each controller replica. (see [below for nested schema](#nestedatt--resource_request))
 
 ### Read-Only
 
-- `created_at` (String)
-- `created_by` (Attributes) (see [below for nested schema](#nestedatt--created_by))
-- `generation` (Number) Generation
-- `id` (String) Controller ID
-- `modified_at` (String)
-- `modified_by` (Attributes) (see [below for nested schema](#nestedatt--modified_by))
-- `overlay_id` (Number) Overlay ID
-- `overlay_ip` (String) Overlay IP
-- `overlay_pubkey` (String) Overlay public key
+- `created_at` (String) Time when the object was created, in RFC 3339 format.
+- `created_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--created_by))
+- `generation` (Number) Configuration generation that the controller last applied.
+- `id` (String) Unique identifier, assigned when the object is created.
+- `modified_at` (String) Time when the object was last changed, in RFC 3339 format.
+- `modified_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--modified_by))
+- `overlay_id` (Number) Identifier of the overlay network that the controller serves.
+- `overlay_ip` (String) Address of the controller on the overlay network.
+- `overlay_pubkey` (String) Public key that the controller presents on the overlay network.
 
 <a id="nestedatt--resource_request"></a>
 ### Nested Schema for `resource_request`
 
 Required:
 
-- `cpu` (Number) CPU request in millicores
-- `mem` (Number) Memory request in bytes
+- `cpu` (Number) CPU reserved for each replica, in millicores.
+- `mem` (Number) Memory reserved for each replica, in bytes.
 
 
 <a id="nestedatt--created_by"></a>
@@ -61,8 +60,8 @@ Required:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 
 <a id="nestedatt--modified_by"></a>
@@ -70,8 +69,8 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 ## Import
 

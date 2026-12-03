@@ -20,7 +20,7 @@ data "netskopebwan_user" "by_id" {
 
 # ...or by a filter, which has to match exactly one object.
 data "netskopebwan_user" "by_filter" {
-  filter = "name eq \"example\""
+  filter = "name: example"
 }
 ```
 
@@ -29,28 +29,28 @@ data "netskopebwan_user" "by_filter" {
 
 ### Optional
 
-- `filter` (String) Filter selecting the object to read, in the API's filter syntax, e.g. `name eq "corporate"`. It has to match exactly one object. Exactly one of `id` or `filter` is required.
+- `filter` (String) Filter selecting the object to read, in the API's filter syntax, e.g. `name: corporate`. It has to match exactly one object. Exactly one of `id` or `filter` is required.
 - `id` (String) Identifier of the object to read. Exactly one of `id` or `filter` is required.
 
 ### Read-Only
 
-- `controlled` (String) Must be one of: `idp`, `manual`, `sso`, `x509`.
-- `created_at` (String)
-- `created_by` (Attributes) (see [below for nested schema](#nestedatt--created_by))
-- `email` (String)
-- `enabled` (Boolean)
-- `groups` (List of String)
-- `modified_at` (String)
-- `modified_by` (Attributes) (see [below for nested schema](#nestedatt--modified_by))
-- `name` (String)
+- `controlled` (String) How the user record is maintained. Must be one of: `idp`, `manual`, `sso`, `x509`.
+- `created_at` (String) Time when the object was created, in RFC 3339 format.
+- `created_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--created_by))
+- `email` (String) Email address of the user, which they sign in with.
+- `enabled` (Boolean) Whether the user can sign in.
+- `groups` (List of String) Identifiers of the groups that the user belongs to.
+- `modified_at` (String) Time when the object was last changed, in RFC 3339 format.
+- `modified_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--modified_by))
+- `name` (String) Display name of the user.
 
 <a id="nestedatt--created_by"></a>
 ### Nested Schema for `created_by`
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 
 <a id="nestedatt--modified_by"></a>
@@ -58,5 +58,5 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.

@@ -61,7 +61,7 @@ const (
 
 	// filterExample is the API's filter syntax, which is how a single object is
 	// addressed by something other than its id and how a collection is narrowed.
-	filterExample = `name eq \"example\"`
+	filterExample = `name: example`
 
 	idAttribute     = "id"
 	filterAttribute = "filter"

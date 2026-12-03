@@ -16,7 +16,7 @@ description: |-
 # Every page is walked, so data holds the whole collection and total_count is
 # what the API reports for it. A filter narrows the list; sort orders it.
 data "netskopebwan_vpnpeers" "example" {
-  filter = "name eq \"example\""
+  filter = "name: example"
 }
 ```
 
@@ -25,41 +25,40 @@ data "netskopebwan_vpnpeers" "example" {
 
 ### Optional
 
-- `filter` (String)
-- `sort` (List of String)
+- `filter` (String) Expression limiting which records are returned, for example `name: gw-1 AND enabled: true`. Terms can be combined with AND and OR, and compared with operators such as `>=` and `<=`.
+- `sort` (List of String) Field names to sort the results by, applied in the order given. Results are sorted in ascending order.
 
 ### Read-Only
 
 - `data` (Attributes List) (see [below for nested schema](#nestedatt--data))
-- `total_count` (Number) Number of objects the API reports for this collection.
+- `total_count` (Number) Total number of records that match the query.
 
 <a id="nestedatt--data"></a>
 ### Nested Schema for `data`
 
 Read-Only:
 
-- `created_at` (String)
-- `created_by` (Attributes) (see [below for nested schema](#nestedatt--data--created_by))
-- `description` (String) Description of the VPN Peer.
-- `disabled_at` (String) Time object record was disabled in ISO 8601 format.
-For example '2019-05-08T05:30:30.206Z'
-- `id` (String)
-- `ikev2` (Attributes) (see [below for nested schema](#nestedatt--data--ikev2))
-- `ip_address` (String) Ip Address of the VPN Peer.
-- `ip_location` (Boolean) Indicates whether Ip Location is enabled
-- `location` (Attributes) (see [below for nested schema](#nestedatt--data--location))
-- `modified_at` (String)
-- `modified_by` (Attributes) (see [below for nested schema](#nestedatt--data--modified_by))
-- `name` (String) Display name of the VPN Peer.
-- `type` (String) type of the vpn peer Must be one of: `GRE`, `IKEV2`.
+- `created_at` (String) Time when the object was created, in RFC 3339 format.
+- `created_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--data--created_by))
+- `description` (String) Free-form description of the VPN peer.
+- `disabled_at` (String) Time when the VPN peer was disabled, in RFC 3339 format, for example `2019-05-08T05:30:30.206Z`.
+- `id` (String) Unique identifier, assigned when the object is created.
+- `ikev2` (Attributes) IKEv2 settings for the tunnel to the peer. (see [below for nested schema](#nestedatt--data--ikev2))
+- `ip_address` (String) IP address of the VPN peer.
+- `ip_location` (Boolean) Whether the peer's location is derived from its IP address.
+- `location` (Attributes) A geographic location, given as coordinates together with the postal address they resolve to. (see [below for nested schema](#nestedatt--data--location))
+- `modified_at` (String) Time when the object was last changed, in RFC 3339 format.
+- `modified_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--data--modified_by))
+- `name` (String) Display name of the VPN peer.
+- `type` (String) Tunnel protocol used to reach the peer. Must be one of: `GRE`, `IKEV2`.
 
 <a id="nestedatt--data--created_by"></a>
 ### Nested Schema for `data.created_by`
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 
 <a id="nestedatt--data--ikev2"></a>
@@ -67,13 +66,13 @@ Read-Only:
 
 Read-Only:
 
-- `dh_group` (Number) Dh Group of the VPN Peer.
-- `dpd_timeout` (Number) Dpd Timeout in seconds
-- `encryption` (String) type of encryption to be used Must be one of: `AES_CBC_128`, `AES_CBC_192`, `AES_CBC_256`, `AES_GCM_128`, `AES_GCM_192`, `AES_GCM_256`, `any`.
-- `hash` (String) type of hash to be used Must be one of: `SHA2_256`, `SHA2_384`, `SHA2_512`, `any`.
-- `ike_sa_lifetime` (Number) Ike SA Lifetime in seconds
-- `ipsec_sa_lifetime` (Number) Ipsec SA Lifetime in seconds
-- `pfs` (Boolean) Indicates whether Pfs is enabled
+- `dh_group` (Number) Diffie-Hellman group used for key exchange.
+- `dpd_timeout` (Number) Dead peer detection timeout, in seconds.
+- `encryption` (String) Encryption algorithm to use. Must be one of: `AES_CBC_128`, `AES_CBC_192`, `AES_CBC_256`, `AES_GCM_128`, `AES_GCM_192`, `AES_GCM_256`, `any`.
+- `hash` (String) Hash algorithm to use. Must be one of: `SHA2_256`, `SHA2_384`, `SHA2_512`, `any`.
+- `ike_sa_lifetime` (Number) Lifetime of the IKE security association, in seconds.
+- `ipsec_sa_lifetime` (Number) Lifetime of the IPsec security association, in seconds.
+- `pfs` (Boolean) Whether perfect forward secrecy is enabled.
 
 
 <a id="nestedatt--data--location"></a>
@@ -81,13 +80,13 @@ Read-Only:
 
 Read-Only:
 
-- `address` (String)
-- `city` (String)
-- `country` (String)
-- `lat` (Number)
-- `lng` (Number)
-- `postal` (String)
-- `state` (String)
+- `address` (String) Street address at the coordinates.
+- `city` (String) City at the coordinates.
+- `country` (String) Country at the coordinates.
+- `lat` (Number) Latitude, in decimal degrees.
+- `lng` (Number) Longitude, in decimal degrees.
+- `postal` (String) Postal code at the coordinates.
+- `state` (String) State or region at the coordinates.
 
 
 <a id="nestedatt--data--modified_by"></a>
@@ -95,5 +94,5 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.

@@ -16,7 +16,7 @@ description: |-
 # Every page is walked, so data holds the whole collection and total_count is
 # what the API reports for it. A filter narrows the list; sort orders it.
 data "netskopebwan_software_versions" "example" {
-  filter = "name eq \"example\""
+  filter = "name: example"
 }
 ```
 
@@ -25,23 +25,23 @@ data "netskopebwan_software_versions" "example" {
 
 ### Optional
 
-- `filter` (String)
-- `sort` (List of String)
+- `filter` (String) Expression limiting which records are returned, for example `name: gw-1 AND enabled: true`. Terms can be combined with AND and OR, and compared with operators such as `>=` and `<=`.
+- `sort` (List of String) Field names to sort the results by, applied in the order given. Results are sorted in ascending order.
 
 ### Read-Only
 
 - `data` (Attributes List) (see [below for nested schema](#nestedatt--data))
-- `total_count` (Number) Number of objects the API reports for this collection.
+- `total_count` (Number) Total number of records that match the query.
 
 <a id="nestedatt--data"></a>
 ### Nested Schema for `data`
 
 Read-Only:
 
-- `channel` (String) Must be one of: `beta`, `experimental`, `ga`, `gold`, `none`.
+- `channel` (String) The release channel that a software version is published on. Must be one of: `beta`, `experimental`, `ga`, `gold`, `none`.
 - `controller` (Boolean)
 - `customer_channels` (List of String)
-- `id` (String)
-- `manifest_url` (String)
-- `name` (String)
-- `version` (String)
+- `id` (String) Unique identifier, assigned when the object is created.
+- `manifest_url` (String) URL of the manifest that describes the version.
+- `name` (String) Display name of the version.
+- `version` (String) Version string, as reported by clients and gateways.

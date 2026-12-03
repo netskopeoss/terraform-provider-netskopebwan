@@ -37,42 +37,41 @@ resource "netskopebwan_vpnpeer" "example" {
 
 ### Required
 
-- `description` (String) Description of the VPN Peer.
-- `ikev2` (Attributes) (see [below for nested schema](#nestedatt--ikev2))
-- `ip_address` (String) Ip Address of the VPN Peer.
-- `location` (Attributes) (see [below for nested schema](#nestedatt--location))
-- `name` (String) Display name of the VPN Peer.
+- `description` (String) Free-form description of the VPN peer.
+- `ikev2` (Attributes) IKEv2 settings for the tunnel to the peer. (see [below for nested schema](#nestedatt--ikev2))
+- `ip_address` (String) IP address of the VPN peer.
+- `location` (Attributes) A geographic location, given as latitude and longitude. (see [below for nested schema](#nestedatt--location))
+- `name` (String) Display name of the VPN peer.
 
 ### Optional
 
-- `ip_location` (Boolean) Indicates whether Ip Location is enabled
-- `type` (String) type of the vpn peer Must be one of: `GRE`, `IKEV2`.
+- `ip_location` (Boolean) Whether the peer's location is derived from its IP address.
+- `type` (String) Tunnel protocol used to reach the peer. Must be one of: `GRE`, `IKEV2`.
 
 ### Read-Only
 
-- `created_at` (String)
-- `created_by` (Attributes) (see [below for nested schema](#nestedatt--created_by))
-- `disabled_at` (String) Time object record was disabled in ISO 8601 format.
-For example '2019-05-08T05:30:30.206Z'
-- `id` (String) VPN Peer ID
-- `modified_at` (String)
-- `modified_by` (Attributes) (see [below for nested schema](#nestedatt--modified_by))
+- `created_at` (String) Time when the object was created, in RFC 3339 format.
+- `created_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--created_by))
+- `disabled_at` (String) Time when the VPN peer was disabled, in RFC 3339 format, for example `2019-05-08T05:30:30.206Z`.
+- `id` (String) Unique identifier, assigned when the object is created.
+- `modified_at` (String) Time when the object was last changed, in RFC 3339 format.
+- `modified_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--modified_by))
 
 <a id="nestedatt--ikev2"></a>
 ### Nested Schema for `ikev2`
 
 Required:
 
-- `dh_group` (Number) Dh Group of the VPN Peer.
-- `dpd_timeout` (Number) Dpd Timeout in seconds
-- `encryption` (String) type of encryption to be used Must be one of: `AES_CBC_128`, `AES_CBC_192`, `AES_CBC_256`, `AES_GCM_128`, `AES_GCM_192`, `AES_GCM_256`, `any`.
-- `hash` (String) type of hash to be used Must be one of: `SHA2_256`, `SHA2_384`, `SHA2_512`, `any`.
-- `ike_sa_lifetime` (Number) Ike SA Lifetime in seconds
-- `ipsec_sa_lifetime` (Number) Ipsec SA Lifetime in seconds
+- `dh_group` (Number) Diffie-Hellman group used for key exchange.
+- `dpd_timeout` (Number) Dead peer detection timeout, in seconds.
+- `encryption` (String) Encryption algorithm to use. Must be one of: `AES_CBC_128`, `AES_CBC_192`, `AES_CBC_256`, `AES_GCM_128`, `AES_GCM_192`, `AES_GCM_256`, `any`.
+- `hash` (String) Hash algorithm to use. Must be one of: `SHA2_256`, `SHA2_384`, `SHA2_512`, `any`.
+- `ike_sa_lifetime` (Number) Lifetime of the IKE security association, in seconds.
+- `ipsec_sa_lifetime` (Number) Lifetime of the IPsec security association, in seconds.
 
 Optional:
 
-- `pfs` (Boolean) Indicates whether Pfs is enabled
+- `pfs` (Boolean) Whether perfect forward secrecy is enabled.
 
 
 <a id="nestedatt--location"></a>
@@ -80,16 +79,16 @@ Optional:
 
 Required:
 
-- `lat` (Number)
-- `lng` (Number)
+- `lat` (Number) Latitude, in decimal degrees.
+- `lng` (Number) Longitude, in decimal degrees.
 
 Read-Only:
 
-- `address` (String)
-- `city` (String)
-- `country` (String)
-- `postal` (String)
-- `state` (String)
+- `address` (String) Street address at the coordinates.
+- `city` (String) City at the coordinates.
+- `country` (String) Country at the coordinates.
+- `postal` (String) Postal code at the coordinates.
+- `state` (String) State or region at the coordinates.
 
 
 <a id="nestedatt--created_by"></a>
@@ -97,8 +96,8 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 
 <a id="nestedatt--modified_by"></a>
@@ -106,8 +105,8 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 ## Import
 

@@ -20,7 +20,7 @@ data "netskopebwan_software_version" "by_id" {
 
 # ...or by a filter, which has to match exactly one object.
 data "netskopebwan_software_version" "by_filter" {
-  filter = "name eq \"example\""
+  filter = "name: example"
 }
 ```
 
@@ -29,14 +29,14 @@ data "netskopebwan_software_version" "by_filter" {
 
 ### Optional
 
-- `filter` (String) Filter selecting the object to read, in the API's filter syntax, e.g. `name eq "corporate"`. It has to match exactly one object. Exactly one of `id` or `filter` is required.
+- `filter` (String) Filter selecting the object to read, in the API's filter syntax, e.g. `name: corporate`. It has to match exactly one object. Exactly one of `id` or `filter` is required.
 - `id` (String) Identifier of the object to read. Exactly one of `id` or `filter` is required.
 
 ### Read-Only
 
-- `channel` (String) Must be one of: `beta`, `experimental`, `ga`, `gold`, `none`.
+- `channel` (String) The release channel that a software version is published on. Must be one of: `beta`, `experimental`, `ga`, `gold`, `none`.
 - `controller` (Boolean)
 - `customer_channels` (List of String)
-- `manifest_url` (String)
-- `name` (String)
-- `version` (String)
+- `manifest_url` (String) URL of the manifest that describes the version.
+- `name` (String) Display name of the version.
+- `version` (String) Version string, as reported by clients and gateways.

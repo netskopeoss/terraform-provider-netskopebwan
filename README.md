@@ -242,7 +242,7 @@ of a list that has already been read in full is not worth asking for.
 
 ```hcl
 data "netskopebwan_segments" "corporate" {
-  filter = "name eq \"corporate\""
+  filter = "name: corporate"
 }
 ```
 
@@ -255,7 +255,7 @@ data "netskopebwan_segment" "by_id" {
 }
 
 data "netskopebwan_segment" "by_name" {
-  filter = "name eq \"corporate\""
+  filter = "name: corporate"
 }
 ```
 

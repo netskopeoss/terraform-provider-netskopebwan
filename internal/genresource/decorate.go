@@ -151,7 +151,7 @@ func decorateDataSource(ctx context.Context, def DataSourceDefinition) dschema.S
 	}
 
 	const filterDescription = "Filter selecting the object to read, in the API's filter syntax, " +
-		"e.g. `name eq \"corporate\"`. It has to match exactly one object. " +
+		"e.g. `name: corporate`. It has to match exactly one object. " +
 		"Exactly one of `id` or `filter` is required."
 
 	attributes[filterAttribute] = dschema.StringAttribute{

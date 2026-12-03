@@ -23,29 +23,29 @@ resource "netskopebwan_address_group" "example" {
 
 ### Required
 
-- `name` (String) Display name of the Address Group
+- `name` (String) Display name of the address group.
 
 ### Optional
 
-- `description` (String) Description of the Address Group
-- `metadata_tags` (List of String) Tags associated with the Address Group
+- `description` (String) Free-form description of the address group.
+- `metadata_tags` (List of String) Tags applied to the address group.
 
 ### Read-Only
 
-- `created_at` (String)
-- `created_by` (Attributes) (see [below for nested schema](#nestedatt--created_by))
-- `id` (String) Address Group ID
-- `modified_at` (String)
-- `modified_by` (Attributes) (see [below for nested schema](#nestedatt--modified_by))
-- `usage_type` (String) Usage type of the Address Group Must be one of: `device`, `static`.
+- `created_at` (String) Time when the object was created, in RFC 3339 format.
+- `created_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--created_by))
+- `id` (String) Unique identifier, assigned when the object is created.
+- `modified_at` (String) Time when the object was last changed, in RFC 3339 format.
+- `modified_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--modified_by))
+- `usage_type` (String) Whether the group holds device addresses or static addresses. Must be one of: `device`, `static`.
 
 <a id="nestedatt--created_by"></a>
 ### Nested Schema for `created_by`
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 
 <a id="nestedatt--modified_by"></a>
@@ -53,8 +53,8 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 ## Import
 

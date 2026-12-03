@@ -31,28 +31,28 @@ resource "netskopebwan_policy_raw" "example" {
 
 ### Required
 
-- `destinations_config_raw` (String) Raw JSON document, encoded as a string.
-- `disabled` (Boolean)
-- `name` (String)
-- `policy_config_raw` (String) Raw JSON document, encoded as a string.
-- `productivity_score_config_raw` (String) Raw JSON document, encoded as a string.
-- `type` (String) Must be one of: `client`, `gateway`.
+- `destinations_config_raw` (String) Destination configuration document for the policy. Raw JSON document, encoded as a string.
+- `disabled` (Boolean) Whether the policy is switched off.
+- `name` (String) Display name of the policy.
+- `policy_config_raw` (String) Rule configuration document for the policy. Raw JSON document, encoded as a string.
+- `productivity_score_config_raw` (String) Productivity score configuration document for the policy. Raw JSON document, encoded as a string.
+- `type` (String) Whether the policy applies to clients or to gateways. Must be one of: `client`, `gateway`.
 
 ### Read-Only
 
-- `created_at` (String)
-- `created_by` (Attributes) (see [below for nested schema](#nestedatt--created_by))
-- `id` (String) Policy ID
-- `modified_at` (String)
-- `modified_by` (Attributes) (see [below for nested schema](#nestedatt--modified_by))
+- `created_at` (String) Time when the object was created, in RFC 3339 format.
+- `created_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--created_by))
+- `id` (String) Unique identifier, assigned when the object is created.
+- `modified_at` (String) Time when the object was last changed, in RFC 3339 format.
+- `modified_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--modified_by))
 
 <a id="nestedatt--created_by"></a>
 ### Nested Schema for `created_by`
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 
 <a id="nestedatt--modified_by"></a>
@@ -60,8 +60,8 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 ## Import
 

@@ -20,7 +20,7 @@ data "netskopebwan_software_download" "by_id" {
 
 # ...or by a filter, which has to match exactly one object.
 data "netskopebwan_software_download" "by_filter" {
-  filter = "name eq \"example\""
+  filter = "name: example"
 }
 ```
 
@@ -29,16 +29,16 @@ data "netskopebwan_software_download" "by_filter" {
 
 ### Optional
 
-- `filter` (String) Filter selecting the object to read, in the API's filter syntax, e.g. `name eq "corporate"`. It has to match exactly one object. Exactly one of `id` or `filter` is required.
+- `filter` (String) Filter selecting the object to read, in the API's filter syntax, e.g. `name: corporate`. It has to match exactly one object. Exactly one of `id` or `filter` is required.
 - `id` (String) Identifier of the object to read. Exactly one of `id` or `filter` is required.
 
 ### Read-Only
 
-- `beta` (Boolean)
-- `description` (String)
-- `name` (String)
-- `prod` (Boolean)
-- `rank` (Number)
-- `recommended` (Boolean)
-- `url` (String)
-- `version` (String)
+- `beta` (Boolean) Whether the package is a beta release.
+- `description` (String) Free-form description of the package.
+- `name` (String) Display name of the package.
+- `prod` (Boolean) Whether the package is also published for production use.
+- `rank` (Number) Position of the package in the published manifest.
+- `recommended` (Boolean) Whether the package is the recommended one.
+- `url` (String) URL to download the package from.
+- `version` (String) Version of the package.

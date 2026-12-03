@@ -20,7 +20,7 @@ data "netskopebwan_controller_operator" "by_id" {
 
 # ...or by a filter, which has to match exactly one object.
 data "netskopebwan_controller_operator" "by_filter" {
-  filter = "name eq \"example\""
+  filter = "name: example"
 }
 ```
 
@@ -29,28 +29,29 @@ data "netskopebwan_controller_operator" "by_filter" {
 
 ### Optional
 
-- `filter` (String) Filter selecting the object to read, in the API's filter syntax, e.g. `name eq "corporate"`. It has to match exactly one object. Exactly one of `id` or `filter` is required.
+- `filter` (String) Filter selecting the object to read, in the API's filter syntax, e.g. `name: corporate`. It has to match exactly one object. Exactly one of `id` or `filter` is required.
 - `id` (String) Identifier of the object to read. Exactly one of `id` or `filter` is required.
 
 ### Read-Only
 
-- `created_at` (String)
-- `created_by` (Attributes) (see [below for nested schema](#nestedatt--created_by))
-- `default` (Boolean) Mark Operators as default
-- `display_name` (String) Display name
-- `identity` (String) Stable identity
-- `modified_at` (String)
-- `modified_by` (Attributes) (see [below for nested schema](#nestedatt--modified_by))
-- `nrn` (String)
-- `public_ipv4` (String) Ip Address of the VPN Peer.
+- `created_at` (String) Time when the object was created, in RFC 3339 format.
+- `created_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--created_by))
+- `default` (Boolean) Whether this operator is used for controllers that do not name one.
+- `display_name` (String) Display name of the controller operator.
+- `identity` (String) Stable identity of the controller operator, which survives redeployment.
+- `modified_at` (String) Time when the object was last changed, in RFC 3339 format.
+- `modified_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--modified_by))
+- `nrn` (String) Resource name of the controller operator.
+- `public_ipv4` (String, Deprecated) Deprecated. Use public_ipv4s. Public IPv4 address of the controller operator.
+- `public_ipv4s` (List of String) Public IPv4 addresses of the controller operator, one per controller it can host.
 
 <a id="nestedatt--created_by"></a>
 ### Nested Schema for `created_by`
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 
 <a id="nestedatt--modified_by"></a>
@@ -58,5 +59,5 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.

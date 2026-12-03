@@ -26,33 +26,33 @@ resource "netskopebwan_address_object" "example" {
 
 ### Required
 
-- `address` (String) Address of the Address Object
-- `group_id` (String) Address Group ID
-- `name` (String) Display name of the Address Object
-- `type` (String) Type of the Address Object Must be one of: `ipv4`, `ipv6`, `mac`.
+- `address` (String) Address that this object matches, in the form given by `type`.
+- `group_id` (String) Unique identifier of the address group.
+- `name` (String) Display name of the address object.
+- `type` (String) Form of the address. Must be one of: `ipv4`, `ipv6`, `mac`.
 
 ### Optional
 
-- `segment_id` (Number) SegmentId of the Address Object
-- `site_id` (String) SiteId of the Address Object
-- `tags` (List of String) Tags associated with the Address Object
+- `segment_id` (Number) Identifier of the segment that this object belongs to.
+- `site_id` (String) Identifier of the site that this object applies to.
+- `tags` (List of String) Tags applied to the address object.
 
 ### Read-Only
 
-- `created_at` (String)
-- `created_by` (Attributes) (see [below for nested schema](#nestedatt--created_by))
-- `group_ids` (List of String) GroupIds associated with the Address Object
-- `id` (String) The ID of this resource.
-- `modified_at` (String)
-- `modified_by` (Attributes) (see [below for nested schema](#nestedatt--modified_by))
+- `created_at` (String) Time when the object was created, in RFC 3339 format.
+- `created_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--created_by))
+- `group_ids` (List of String) Identifiers of the address groups that this object belongs to.
+- `id` (String) Unique identifier, assigned when the object is created.
+- `modified_at` (String) Time when the object was last changed, in RFC 3339 format.
+- `modified_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--modified_by))
 
 <a id="nestedatt--created_by"></a>
 ### Nested Schema for `created_by`
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 
 <a id="nestedatt--modified_by"></a>
@@ -60,8 +60,8 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 ## Import
 

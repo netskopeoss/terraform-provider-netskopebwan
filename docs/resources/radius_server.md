@@ -25,32 +25,32 @@ resource "netskopebwan_radius_server" "example" {
 
 ### Required
 
-- `ip` (String)
-- `name` (String)
-- `secret` (String)
+- `ip` (String) IP address of the RADIUS server.
+- `name` (String) Display name of the RADIUS server.
+- `secret` (String) Shared secret used to authenticate to the server. It is never returned.
 
 ### Optional
 
-- `attributes` (Attributes List) (see [below for nested schema](#nestedatt--attributes))
+- `attributes` (Attributes List) Attributes sent with every authentication request. (see [below for nested schema](#nestedatt--attributes))
 - `ip_bind_disabled` (Boolean)
-- `port` (Number)
+- `port` (Number) UDP port that the RADIUS server listens on.
 
 ### Read-Only
 
-- `created_at` (String)
-- `created_by` (Attributes) (see [below for nested schema](#nestedatt--created_by))
-- `id` (String) Radius Server ID
-- `modified_at` (String)
-- `modified_by` (Attributes) (see [below for nested schema](#nestedatt--modified_by))
+- `created_at` (String) Time when the object was created, in RFC 3339 format.
+- `created_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--created_by))
+- `id` (String) Unique identifier, assigned when the object is created.
+- `modified_at` (String) Time when the object was last changed, in RFC 3339 format.
+- `modified_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--modified_by))
 
 <a id="nestedatt--attributes"></a>
 ### Nested Schema for `attributes`
 
 Optional:
 
-- `name` (String)
-- `type` (Number)
-- `value` (String)
+- `name` (String) Name of the attribute.
+- `type` (Number) RADIUS attribute number.
+- `value` (String) Value sent for the attribute.
 
 
 <a id="nestedatt--created_by"></a>
@@ -58,8 +58,8 @@ Optional:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 
 <a id="nestedatt--modified_by"></a>
@@ -67,8 +67,8 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 ## Import
 

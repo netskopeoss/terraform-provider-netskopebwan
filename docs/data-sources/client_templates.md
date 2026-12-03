@@ -16,7 +16,7 @@ description: |-
 # Every page is walked, so data holds the whole collection and total_count is
 # what the API reports for it. A filter narrows the list; sort orders it.
 data "netskopebwan_client_templates" "example" {
-  filter = "name eq \"example\""
+  filter = "name: example"
 }
 ```
 
@@ -25,54 +25,54 @@ data "netskopebwan_client_templates" "example" {
 
 ### Optional
 
-- `filter` (String)
-- `sort` (List of String)
+- `filter` (String) Expression limiting which records are returned, for example `name: gw-1 AND enabled: true`. Terms can be combined with AND and OR, and compared with operators such as `>=` and `<=`.
+- `sort` (List of String) Field names to sort the results by, applied in the order given. Results are sorted in ascending order.
 
 ### Read-Only
 
 - `data` (Attributes List) (see [below for nested schema](#nestedatt--data))
-- `total_count` (Number) Number of objects the API reports for this collection.
+- `total_count` (Number) Total number of records that match the query.
 
 <a id="nestedatt--data"></a>
 ### Nested Schema for `data`
 
 Read-Only:
 
-- `allow_disable_client` (Boolean)
-- `allow_unmanaged` (Boolean)
-- `assign_ip_from_template` (Boolean, Deprecated)
-- `created_at` (String)
-- `created_by` (Attributes) (see [below for nested schema](#nestedatt--data--created_by))
-- `dns_servers` (List of String)
-- `dns_suffixes` (List of String)
-- `dtls` (Boolean)
-- `enabled` (Boolean)
-- `enforce_route` (Boolean)
-- `fail_close` (Boolean)
-- `id` (String)
-- `idp_authentication` (Attributes) (see [below for nested schema](#nestedatt--data--idp_authentication))
-- `ipv4_pool_range` (Attributes List) (see [below for nested schema](#nestedatt--data--ipv4_pool_range))
-- `labels` (List of String)
-- `modified_at` (String)
-- `modified_by` (Attributes) (see [below for nested schema](#nestedatt--data--modified_by))
-- `mtu_bytes` (Number)
-- `multi_link_support` (String) Multilink support type Must be one of: `active_active`, `active_standby`, `none`.
-- `name` (String)
-- `on_demand` (Boolean)
-- `on_premise_detection` (Attributes) (see [below for nested schema](#nestedatt--data--on_premise_detection))
-- `policy_id` (String)
+- `allow_disable_client` (Boolean) Whether the end user is allowed to turn the client off.
+- `allow_unmanaged` (Boolean) Whether the tunnel may come up on a device that is not managed.
+- `assign_ip_from_template` (Boolean, Deprecated) Deprecated. Whether client addresses are allocated from this template's IPv4 pool rather than from the hub pool.
+- `created_at` (String) Time when the object was created, in RFC 3339 format.
+- `created_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--data--created_by))
+- `dns_servers` (List of String) IPv4 addresses of the DNS servers given to the client. At most 10.
+- `dns_suffixes` (List of String) DNS search suffixes given to the client. At most 10.
+- `dtls` (Boolean) Whether the client tunnel uses DTLS.
+- `enabled` (Boolean) Whether the template is in use.
+- `enforce_route` (Boolean) Whether routes for connected private (RFC 1918) subnets are installed over the virtual interface at a lower metric, so that traffic prefers the tunnel.
+- `fail_close` (Boolean) Whether traffic to private (RFC 1918) addresses is blocked while the tunnel is down, apart from DHCP and DNS.
+- `id` (String) Unique identifier, assigned when the object is created.
+- `idp_authentication` (Attributes) Interactive authentication of the end user against the identity provider. (see [below for nested schema](#nestedatt--data--idp_authentication))
+- `ipv4_pool_range` (Attributes List) Address pools that client virtual addresses are allocated from. (see [below for nested schema](#nestedatt--data--ipv4_pool_range))
+- `labels` (List of String) Labels applied to the client template, for grouping and search.
+- `modified_at` (String) Time when the object was last changed, in RFC 3339 format.
+- `modified_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--data--modified_by))
+- `mtu_bytes` (Number) MTU of the virtual interface, in bytes.
+- `multi_link_support` (String) How the client uses more than one link. Must be one of: `active_active`, `active_standby`, `none`.
+- `name` (String) Display name of the client template.
+- `on_demand` (Boolean) Whether the end user decides when the tunnel is established, rather than it connecting on its own.
+- `on_premise_detection` (Attributes) How the client decides that it is already on the corporate network, in which case it does not tunnel. (see [below for nested schema](#nestedatt--data--on_premise_detection))
+- `policy_id` (String) Identifier of the policy applied to the clients on this template.
 - `rank` (Number)
-- `software_version` (String)
-- `start_before_logon` (Boolean)
-- `vif_enabled` (Boolean)
+- `software_version` (String) Client software version that the clients on this template run.
+- `start_before_logon` (Boolean) Whether the tunnel is brought up when the device starts, before a user logs on.
+- `vif_enabled` (Boolean) Whether the client uses a virtual network interface.
 
 <a id="nestedatt--data--created_by"></a>
 ### Nested Schema for `data.created_by`
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 
 <a id="nestedatt--data--idp_authentication"></a>
@@ -80,10 +80,10 @@ Read-Only:
 
 Read-Only:
 
-- `enabled` (Boolean)
-- `force_every_logon` (Boolean)
-- `grace_period` (Number) Duration in seconds
-- `re_authentication_interval` (Number) Duration in seconds
+- `enabled` (Boolean) Whether the end user must authenticate against the identity provider.
+- `force_every_logon` (Boolean) Whether the end user must authenticate again at every logon.
+- `grace_period` (Number) A length of time, in seconds.
+- `re_authentication_interval` (Number) A length of time, in seconds.
 
 
 <a id="nestedatt--data--ipv4_pool_range"></a>
@@ -91,8 +91,8 @@ Read-Only:
 
 Read-Only:
 
-- `end` (String)
-- `start` (String)
+- `end` (String) Last IPv4 address in the pool.
+- `start` (String) First IPv4 address in the pool.
 
 
 <a id="nestedatt--data--modified_by"></a>
@@ -100,8 +100,8 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 
 <a id="nestedatt--data--on_premise_detection"></a>
@@ -109,20 +109,20 @@ Read-Only:
 
 Read-Only:
 
-- `auto_detection` (Boolean)
-- `dns` (List of String)
-- `dns_config` (Attributes List) (see [below for nested schema](#nestedatt--data--on_premise_detection--dns_config))
-- `enabled` (Boolean)
-- `http` (List of String)
-- `http_config` (Attributes List) (see [below for nested schema](#nestedatt--data--on_premise_detection--http_config))
+- `auto_detection` (Boolean) Whether the client detects the corporate network on its own, rather than using the probes below.
+- `dns` (List of String) IPv4 addresses of the DNS servers that the client probes.
+- `dns_config` (Attributes List) DNS probes, each with the server to query and the domain to resolve. (see [below for nested schema](#nestedatt--data--on_premise_detection--dns_config))
+- `enabled` (Boolean) Whether on-premises detection is active.
+- `http` (List of String) IPv4 addresses that the client probes over HTTP.
+- `http_config` (Attributes List) HTTP probes, each with the address to reach and how long to wait for it. (see [below for nested schema](#nestedatt--data--on_premise_detection--http_config))
 
 <a id="nestedatt--data--on_premise_detection--dns_config"></a>
 ### Nested Schema for `data.on_premise_detection.dns_config`
 
 Read-Only:
 
-- `ip` (String)
-- `search_domain` (String)
+- `ip` (String) IPv4 address of the DNS server to probe.
+- `search_domain` (String) Domain that the client resolves against the server.
 
 
 <a id="nestedatt--data--on_premise_detection--http_config"></a>
@@ -130,5 +130,5 @@ Read-Only:
 
 Read-Only:
 
-- `connection_timeout` (Number) Duration in seconds
-- `ip` (String)
+- `connection_timeout` (Number) A length of time, in seconds.
+- `ip` (String) IPv4 address to probe.

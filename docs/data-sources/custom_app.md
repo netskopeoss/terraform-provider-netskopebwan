@@ -20,7 +20,7 @@ data "netskopebwan_custom_app" "by_id" {
 
 # ...or by a filter, which has to match exactly one object.
 data "netskopebwan_custom_app" "by_filter" {
-  filter = "name eq \"example\""
+  filter = "name: example"
 }
 ```
 
@@ -29,23 +29,23 @@ data "netskopebwan_custom_app" "by_filter" {
 
 ### Optional
 
-- `filter` (String) Filter selecting the object to read, in the API's filter syntax, e.g. `name eq "corporate"`. It has to match exactly one object. Exactly one of `id` or `filter` is required.
+- `filter` (String) Filter selecting the object to read, in the API's filter syntax, e.g. `name: corporate`. It has to match exactly one object. Exactly one of `id` or `filter` is required.
 - `id` (String) Identifier of the object to read. Exactly one of `id` or `filter` is required.
 
 ### Read-Only
 
-- `category_id` (Number)
-- `created_at` (String)
-- `created_by` (Attributes) (see [below for nested schema](#nestedatt--created_by))
-- `definitions` (Attributes List) (see [below for nested schema](#nestedatt--definitions))
-- `description` (String)
-- `enabled` (Boolean)
-- `icon_url` (String)
-- `modified_at` (String)
-- `modified_by` (Attributes) (see [below for nested schema](#nestedatt--modified_by))
-- `name` (String)
+- `category_id` (Number) Category that the application is reported under.
+- `created_at` (String) Time when the object was created, in RFC 3339 format.
+- `created_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--created_by))
+- `definitions` (Attributes List) Traffic definitions for the application. (see [below for nested schema](#nestedatt--definitions))
+- `description` (String) Free-form description of the application.
+- `enabled` (Boolean) Whether the application is matched in traffic.
+- `icon_url` (String) URL of the icon shown for the application.
+- `modified_at` (String) Time when the object was last changed, in RFC 3339 format.
+- `modified_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--modified_by))
+- `name` (String) Display name of the application.
 - `native` (Boolean)
-- `sites` (Attributes List) (see [below for nested schema](#nestedatt--sites))
+- `sites` (Attributes List) Gateways that the application is published to. (see [below for nested schema](#nestedatt--sites))
 - `type` (String)
 - `type_id` (Number)
 - `vid` (Number)
@@ -55,8 +55,8 @@ data "netskopebwan_custom_app" "by_filter" {
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 
 <a id="nestedatt--definitions"></a>
@@ -64,19 +64,19 @@ Read-Only:
 
 Read-Only:
 
-- `address_group_ids` (List of String)
-- `hosts` (List of String)
-- `port_range` (Attributes List) (see [below for nested schema](#nestedatt--definitions--port_range))
-- `protocol` (String) Must be one of: `icmp`, `ipv4`, `tcp`, `udp`.
-- `web_access` (Boolean)
+- `address_group_ids` (List of String) Identifiers of the address groups that the definition matches.
+- `hosts` (List of String) Hosts that the definition matches.
+- `port_range` (Attributes List) Port ranges that the definition matches. (see [below for nested schema](#nestedatt--definitions--port_range))
+- `protocol` (String) The IP protocol that a custom application definition matches. Must be one of: `icmp`, `ipv4`, `tcp`, `udp`.
+- `web_access` (Boolean) Whether the definition matches web traffic.
 
 <a id="nestedatt--definitions--port_range"></a>
 ### Nested Schema for `definitions.port_range`
 
 Read-Only:
 
-- `end` (Number)
-- `start` (Number)
+- `end` (Number) Last port in the range.
+- `start` (Number) First port in the range.
 
 
 
@@ -85,8 +85,8 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 
 <a id="nestedatt--sites"></a>
@@ -94,5 +94,5 @@ Read-Only:
 
 Read-Only:
 
-- `overlay_ip` (String)
-- `site_id` (String)
+- `overlay_ip` (String) Address that the application is reachable on from the overlay network.
+- `site_id` (String) Identifier of the gateway.

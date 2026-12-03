@@ -6,5 +6,5 @@ data "netskopebwan_audit_record" "by_id" {
 
 # ...or by a filter, which has to match exactly one object.
 data "netskopebwan_audit_record" "by_filter" {
-  filter = "name eq \"example\""
+  filter = "name: example"
 }

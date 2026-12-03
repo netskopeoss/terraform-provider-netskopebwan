@@ -16,7 +16,7 @@ description: |-
 # Every page is walked, so data holds the whole collection and total_count is
 # what the API reports for it. A filter narrows the list; sort orders it.
 data "netskopebwan_address_objects" "example" {
-  filter   = "name eq \"example\""
+  filter   = "name: example"
   group_id = "6501f0c2e4b0a1b2c3d4e5f6"
 }
 ```
@@ -26,43 +26,43 @@ data "netskopebwan_address_objects" "example" {
 
 ### Required
 
-- `group_id` (String) Address Group ID
+- `group_id` (String) Unique identifier of the address group.
 
 ### Optional
 
-- `filter` (String)
-- `sort` (List of String)
+- `filter` (String) Expression limiting which records are returned, for example `name: gw-1 AND enabled: true`. Terms can be combined with AND and OR, and compared with operators such as `>=` and `<=`.
+- `sort` (List of String) Field names to sort the results by, applied in the order given. Results are sorted in ascending order.
 
 ### Read-Only
 
 - `data` (Attributes List) (see [below for nested schema](#nestedatt--data))
-- `total_count` (Number) Number of objects the API reports for this collection.
+- `total_count` (Number) Total number of records that match the query.
 
 <a id="nestedatt--data"></a>
 ### Nested Schema for `data`
 
 Read-Only:
 
-- `address` (String) Address of the Address Object
-- `created_at` (String)
-- `created_by` (Attributes) (see [below for nested schema](#nestedatt--data--created_by))
-- `group_ids` (List of String) GroupIds associated with the Address Object
-- `id` (String)
-- `modified_at` (String)
-- `modified_by` (Attributes) (see [below for nested schema](#nestedatt--data--modified_by))
-- `name` (String) Display name of the Address Object
-- `segment_id` (Number) SegmentId of the Address Object
-- `site_id` (String) SiteId of the Address Object
-- `tags` (List of String) Tags associated with the Address Object
-- `type` (String) Type of the Address Object Must be one of: `ipv4`, `ipv6`, `mac`.
+- `address` (String) Address that this object matches, in the form given by `type`.
+- `created_at` (String) Time when the object was created, in RFC 3339 format.
+- `created_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--data--created_by))
+- `group_ids` (List of String) Identifiers of the address groups that this object belongs to.
+- `id` (String) Unique identifier, assigned when the object is created.
+- `modified_at` (String) Time when the object was last changed, in RFC 3339 format.
+- `modified_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--data--modified_by))
+- `name` (String) Display name of the address object.
+- `segment_id` (Number) Identifier of the segment that this object belongs to.
+- `site_id` (String) Identifier of the site that this object applies to.
+- `tags` (List of String) Tags applied to the address object.
+- `type` (String) Form of the address. Must be one of: `ipv4`, `ipv6`, `mac`.
 
 <a id="nestedatt--data--created_by"></a>
 ### Nested Schema for `data.created_by`
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 
 <a id="nestedatt--data--modified_by"></a>
@@ -70,5 +70,5 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.

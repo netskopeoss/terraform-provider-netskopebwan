@@ -20,7 +20,7 @@ data "netskopebwan_webroot_category" "by_id" {
 
 # ...or by a filter, which has to match exactly one object.
 data "netskopebwan_webroot_category" "by_filter" {
-  filter = "name eq \"example\""
+  filter = "name: example"
 }
 ```
 
@@ -29,11 +29,11 @@ data "netskopebwan_webroot_category" "by_filter" {
 
 ### Optional
 
-- `filter` (String) Filter selecting the object to read, in the API's filter syntax, e.g. `name eq "corporate"`. It has to match exactly one object. Exactly one of `id` or `filter` is required.
+- `filter` (String) Filter selecting the object to read, in the API's filter syntax, e.g. `name: corporate`. It has to match exactly one object. Exactly one of `id` or `filter` is required.
 - `id` (String) Identifier of the object to read. Exactly one of `id` or `filter` is required.
 
 ### Read-Only
 
-- `group` (String) Category Group e.g. 'Sensitive'
-- `name` (String) Category Name e.g. 'Translation'
-- `nid` (Number) Category NId e.g. 3
+- `group` (String) Group that the category belongs to, for example `Sensitive`.
+- `name` (String) Name of the category, for example `Translation`.
+- `nid` (Number) Numeric identifier of the category, for example 3.
