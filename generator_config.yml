@@ -227,10 +227,6 @@ resources:
       method: DELETE
 
   controller:
-    # overlay_auth is ignored below; its key is declared so that it is handled
-    # the day it is not.
-    x_terraform:
-      secrets: [overlay_auth.psk]
     create:
       path: /controllers
       method: POST
