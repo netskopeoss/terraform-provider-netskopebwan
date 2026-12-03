@@ -83,6 +83,10 @@ type Prep struct {
 	exposed  []string
 	declined map[string]string
 
+	// secrets lists the API fields holding a secret that the spec does not mark
+	// writeOnly; see markSecrets.
+	secrets []string
+
 	// taken records the branch each synthetic component was built from, so the
 	// metadata reaches the path that references it. direct marks the components
 	// that are a branch themselves rather than a clone reaching one.
@@ -149,6 +153,11 @@ func (p *Prep) Run() {
 
 	// Before anything follows a $ref, since following a cycle is what never ends.
 	p.breakRecursion()
+
+	// Secrets gain their write-only companions, and responses lose them, before any
+	// schema is cloned for a variant or an element, so that every clone agrees.
+	p.markSecrets()
+	p.separateResponses()
 
 	// An object the API only lists has its element schema lifted onto a path of its
 	// own, before any path is cloned.

@@ -38,7 +38,21 @@ type Node struct {
 	// of a parent's blocks is set. A request splices the set block's fields back
 	// into the parent; a response is reshaped the other way.
 	Variant bool
+	// WriteOnly marks the write-only form of a secret: sent to the API under the
+	// secret's own name, taken from the configuration because Terraform keeps it
+	// out of the plan, and never stored.
+	WriteOnly bool
+	// Local marks the `_wo_version` beside a write-only attribute: Terraform's
+	// signal to send the secret again, which means nothing to the API.
+	Local bool
 }
+
+// WriteOnlySuffix and WriteOnlyVersionSuffix name the companions of a secret: its
+// write-only form, and the counter whose change sends that form again.
+const (
+	WriteOnlySuffix        = "_wo"
+	WriteOnlyVersionSuffix = "_wo_version"
+)
 
 // Configurable reports whether a practitioner can set the attribute. A purely
 // computed attribute is server owned and never sent to the API.
@@ -154,6 +168,7 @@ type attribute interface {
 	IsComputed() bool
 	IsOptional() bool
 	IsRequired() bool
+	IsWriteOnly() bool
 }
 
 func resourceChildren(a rschema.Attribute) map[string]rschema.Attribute {
@@ -202,19 +217,26 @@ func nodes[A attribute](
 
 	for name, a := range attrs {
 		field := name
-		if renamed, ok := apiNames[name]; ok {
+
+		// The write-only form of a secret travels as the secret itself.
+		if a.IsWriteOnly() {
+			field = strings.TrimSuffix(name, WriteOnlySuffix)
+		}
+
+		if renamed, ok := apiNames[field]; ok {
 			field = renamed
 		}
 
 		node := &Node{
-			Name:     name,
-			Field:    field,
-			Required: a.IsRequired(),
-			Optional: a.IsOptional(),
-			Computed: a.IsComputed(),
-			Type:     a.GetType().TerraformType(ctx),
-			RawJSON:  rawJSON.isLeaf(name),
-			Variant:  variants.isLeaf(name),
+			Name:      name,
+			Field:     field,
+			Required:  a.IsRequired(),
+			Optional:  a.IsOptional(),
+			Computed:  a.IsComputed(),
+			Type:      a.GetType().TerraformType(ctx),
+			RawJSON:   rawJSON.isLeaf(name),
+			Variant:   variants.isLeaf(name),
+			WriteOnly: a.IsWriteOnly(),
 		}
 
 		node.Nested = nodes(ctx, children(a), children, rawJSON[name], variants[name], apiNames)
@@ -222,7 +244,78 @@ func nodes[A attribute](
 		out[name] = node
 	}
 
+	for name, node := range out {
+		secret, ok := strings.CutSuffix(name, WriteOnlyVersionSuffix)
+		if !ok {
+			continue
+		}
+
+		if writeOnly := out[secret+WriteOnlySuffix]; writeOnly != nil && writeOnly.WriteOnly {
+			node.Local = true
+		}
+	}
+
 	return out
+}
+
+// WithWriteOnly fills each write-only attribute of a plan in from the
+// configuration, for the request that sends it. Terraform leaves write-only values
+// out of every plan, so the plan alone would never carry a secret's write-only
+// form to the API. The value returned is for the request only: state has to keep
+// write-only attributes null.
+func (m *Model) WithWriteOnly(plan, config tftypes.Value) (tftypes.Value, error) {
+	if !hasWriteOnly(m.Attrs) || config.IsNull() || !config.IsKnown() {
+		return plan, nil
+	}
+
+	return tftypes.Transform(plan, func(path *tftypes.AttributePath, value tftypes.Value) (tftypes.Value, error) {
+		node := m.nodeAt(path)
+		if node == nil || !node.WriteOnly {
+			return value, nil
+		}
+
+		// A configuration that does not reach this far — the block holding the
+		// attribute is not set — has nothing to send.
+		configured, _, err := tftypes.WalkAttributePath(config, path)
+		if found, ok := configured.(tftypes.Value); err == nil && ok {
+			return found, nil
+		}
+
+		return value, nil
+	})
+}
+
+func hasWriteOnly(attrs map[string]*Node) bool {
+	for _, node := range attrs {
+		if node.WriteOnly || hasWriteOnly(node.Nested) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// nodeAt finds the node a value path points at; an element of a collection is
+// described by the collection's own node.
+func (m *Model) nodeAt(path *tftypes.AttributePath) *Node {
+	var node *Node
+
+	attrs := m.Attrs
+
+	for _, step := range path.Steps() {
+		name, ok := step.(tftypes.AttributeName)
+		if !ok {
+			continue
+		}
+
+		if node = attrs[string(name)]; node == nil {
+			return nil
+		}
+
+		attrs = node.Nested
+	}
+
+	return node
 }
 
 // pathTree indexes a list of dot-separated attribute paths, so a walk over the

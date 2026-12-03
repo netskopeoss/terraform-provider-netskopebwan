@@ -76,6 +76,12 @@ func applyAttribute(node *Node, typ tftypes.Type, mode Mode, raw any, current tf
 		return tfjson.Decode(raw, typ)
 	}
 
+	// Terraform rejects a write-only attribute holding anything in state, whatever
+	// the API sends back.
+	if node.WriteOnly {
+		return nullOf(typ)
+	}
+
 	if node.Nested != nil {
 		return applyNested(node, typ, mode, raw, current)
 	}

@@ -835,6 +835,9 @@ func trimmedComponentNames(refs []string) []string {
 			return nil
 		}
 
+		// A response's copy of a component is the same form as the component.
+		name, _, _ = strings.Cut(name, VariantSeparator)
+
 		names = append(names, name)
 	}
 

@@ -78,6 +78,19 @@ x_terraform_renames:
   provider: cloud_provider
   definitions_v2: definitions
 
+# Fields holding a secret the API never returns, which the spec says so of in
+# prose but does not mark writeOnly. Every secret, these and the ones the spec
+# marks, is sensitive and gains a write-only `<name>_wo` beside it, with a
+# `<name>_wo_version` whose change sends a new value; see tools/tfgen/secrets.go.
+x_terraform_secrets:
+  - api_token
+  - bootstrap_api_token
+  - client_secret
+  - psk
+  - secret
+  - secret_access_key
+  - secret_key
+
 # Paths take the configuration's spelling: "_" in placeholders, as everywhere else.
 x_terraform_declined:
   # Actions: each call does something once, with nothing left to manage.

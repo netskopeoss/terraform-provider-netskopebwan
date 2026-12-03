@@ -3,9 +3,11 @@ package genresource
 import (
 	"context"
 	"maps"
+	"slices"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
+	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	dschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	fwpath "github.com/hashicorp/terraform-plugin-framework/path"
@@ -13,12 +15,14 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+
+	"github.com/netskopeoss/terraform-provider-netskopebwan/internal/tfschema"
 )
 
-// decorate adjusts a generated resource schema for the three things an OpenAPI
+// decorate adjusts a generated resource schema for the four things an OpenAPI
 // document cannot express about a Terraform resource: which attributes identify
-// the parent an object lives under, that an id is stable, and which strings are
-// really JSON documents.
+// the parent an object lives under, that an id is stable, which strings are
+// really JSON documents, and how a secret is kept out of plan output and state.
 func decorate(ctx context.Context, def Definition) rschema.Schema {
 	schema := def.Schema(ctx)
 	attributes := maps.Clone(schema.Attributes)
@@ -59,9 +63,137 @@ func decorate(ctx context.Context, def Definition) rschema.Schema {
 		}
 	}
 
+	for _, path := range def.Secrets {
+		attributes = markSecret(attributes, path, slices.Contains(def.RequiredSecrets, path))
+	}
+
 	schema.Attributes = attributes
 
 	return schema
+}
+
+// markSecret makes a secret sensitive and its `_wo` companion write-only, the two
+// ways Terraform keeps a secret out of sight: a sensitive value is left out of
+// plan output and logs but stored in state, a write-only one is sent to the
+// provider and stored nowhere. `_wo_version` is what Terraform can compare instead
+// of a value it never stores, so changing it is how a new secret is sent.
+//
+// Both forms are optional in the generated schema, since either satisfies the
+// API; a secret the API requires needs exactly one of them.
+func markSecret(attributes map[string]rschema.Attribute, path string, required bool) map[string]rschema.Attribute {
+	segments := strings.Split(path, ".")
+	parent, name := segments[:len(segments)-1], segments[len(segments)-1]
+	writeOnly, version := name+tfschema.WriteOnlySuffix, name+tfschema.WriteOnlyVersionSuffix
+
+	sibling := func(name string) fwpath.Expression {
+		return fwpath.MatchRelative().AtParent().AtName(name)
+	}
+
+	attributes = updateAttribute(attributes, segments, func(attribute rschema.Attribute) rschema.Attribute {
+		secret, ok := attribute.(rschema.StringAttribute)
+		if !ok {
+			return attribute
+		}
+
+		secret.Sensitive = true
+
+		return secret
+	})
+
+	attributes = updateAttribute(attributes, append(slices.Clone(parent), writeOnly), func(attribute rschema.Attribute) rschema.Attribute {
+		secret, ok := attribute.(rschema.StringAttribute)
+		if !ok {
+			return attribute
+		}
+
+		secret.WriteOnly = true
+		secret.Sensitive = true
+		secret.Required, secret.Optional, secret.Computed = false, true, false
+
+		if required {
+			secret.Validators = append(secret.Validators, stringvalidator.ExactlyOneOf(sibling(name)))
+		} else {
+			secret.Validators = append(secret.Validators, stringvalidator.ConflictsWith(sibling(name)))
+		}
+
+		return secret
+	})
+
+	// Terraform cannot hold a write-only value inside an object the provider may
+	// compute, so every object on the way to one is the practitioner's alone. The
+	// generator makes an object computed only because the API echoes it back, which
+	// a configured object does not need.
+	for depth := 1; depth <= len(parent); depth++ {
+		attributes = updateAttribute(attributes, parent[:depth], configuredOnly)
+	}
+
+	return updateAttribute(attributes, append(slices.Clone(parent), version), func(attribute rschema.Attribute) rschema.Attribute {
+		counter, ok := attribute.(rschema.Int64Attribute)
+		if !ok {
+			return attribute
+		}
+
+		counter.Required, counter.Optional, counter.Computed = false, true, false
+		counter.Validators = append(counter.Validators, int64validator.AlsoRequires(sibling(writeOnly)))
+
+		return counter
+	})
+}
+
+// configuredOnly stops an optional nested object from also being computed.
+func configuredOnly(attribute rschema.Attribute) rschema.Attribute {
+	switch nested := attribute.(type) {
+	case rschema.SingleNestedAttribute:
+		nested.Computed = nested.Computed && !nested.Optional
+		return nested
+	case rschema.ListNestedAttribute:
+		nested.Computed = nested.Computed && !nested.Optional
+		return nested
+	case rschema.MapNestedAttribute:
+		nested.Computed = nested.Computed && !nested.Optional
+		return nested
+	case rschema.SetNestedAttribute:
+		nested.Computed = nested.Computed && !nested.Optional
+		return nested
+	default:
+		return attribute
+	}
+}
+
+// updateAttribute replaces the attribute at path, rebuilding each nested object
+// on the way down, since a schema holds its attributes by value. Changing a flag
+// or a validator leaves an attribute's type alone, so a nested object still
+// matches the type its generated parent declares for it.
+func updateAttribute(attributes map[string]rschema.Attribute, path []string, change func(rschema.Attribute) rschema.Attribute) map[string]rschema.Attribute {
+	attribute, ok := attributes[path[0]]
+	if !ok {
+		return attributes
+	}
+
+	out := maps.Clone(attributes)
+
+	if len(path) == 1 {
+		out[path[0]] = change(attribute)
+
+		return out
+	}
+
+	switch nested := attribute.(type) {
+	case rschema.SingleNestedAttribute:
+		nested.Attributes = updateAttribute(nested.Attributes, path[1:], change)
+		out[path[0]] = nested
+	case rschema.ListNestedAttribute:
+		nested.NestedObject.Attributes = updateAttribute(nested.NestedObject.Attributes, path[1:], change)
+		out[path[0]] = nested
+	case rschema.MapNestedAttribute:
+		nested.NestedObject.Attributes = updateAttribute(nested.NestedObject.Attributes, path[1:], change)
+		out[path[0]] = nested
+	case rschema.SetNestedAttribute:
+		nested.NestedObject.Attributes = updateAttribute(nested.NestedObject.Attributes, path[1:], change)
+		out[path[0]] = nested
+	}
+
+	return out
 }
 
 // idAttributeSchema keeps the API-assigned id out of every plan: it is set once

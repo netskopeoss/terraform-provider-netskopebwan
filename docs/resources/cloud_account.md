@@ -17,8 +17,9 @@ resource "netskopebwan_cloud_account" "example" {
   cloud_provider = "aws"
   config = {
     aws = {
-      key_id            = "<key_id>"
-      secret_access_key = "<secret_access_key>"
+      key_id                       = "<key_id>"
+      secret_access_key_wo         = "<secret_access_key>"
+      secret_access_key_wo_version = 1
     }
   }
   name = "example"
@@ -59,7 +60,9 @@ Optional:
 Optional:
 
 - `key_id` (String) Access key ID.
-- `secret_access_key` (String) Secret access key. It is never returned.
+- `secret_access_key` (String, Sensitive) Secret access key. It is never returned. Hidden in plan output but stored in state; its write-only `_wo` counterpart keeps it out of state as well.
+- `secret_access_key_wo` (String, Sensitive) Secret access key. It is never returned. Write-only: sent to the API but never stored in plan or state, which takes Terraform 1.11 or later. Change the matching `_wo_version` to send a new value.
+- `secret_access_key_wo_version` (Number) Change it to send the write-only value again: Terraform keeps no copy of that value to notice a change by. Never sent to the API.
 
 
 <a id="nestedatt--config--azure"></a>
@@ -69,7 +72,9 @@ Optional:
 
 - `azure_tenant_id` (String) Azure directory tenant identifier.
 - `client_id` (String) Application client identifier.
-- `client_secret` (String) Application client secret. It is never returned.
+- `client_secret` (String, Sensitive) Application client secret. It is never returned. Hidden in plan output but stored in state; its write-only `_wo` counterpart keeps it out of state as well.
+- `client_secret_wo` (String, Sensitive) Application client secret. It is never returned. Write-only: sent to the API but never stored in plan or state, which takes Terraform 1.11 or later. Change the matching `_wo_version` to send a new value.
+- `client_secret_wo_version` (Number) Change it to send the write-only value again: Terraform keeps no copy of that value to notice a change by. Never sent to the API.
 - `subscription_id` (String) Azure subscription identifier.
 
 
@@ -81,7 +86,9 @@ Optional:
 - `api_url` (String) URL of the service API, when it differs from `url`.
 - `client_id` (String) Client identifier issued by the service.
 - `email` (String) Contact address registered with the service.
-- `secret_key` (String) Secret key issued by the service. It is never returned.
+- `secret_key` (String, Sensitive) Secret key issued by the service. It is never returned. Hidden in plan output but stored in state; its write-only `_wo` counterpart keeps it out of state as well.
+- `secret_key_wo` (String, Sensitive) Secret key issued by the service. It is never returned. Write-only: sent to the API but never stored in plan or state, which takes Terraform 1.11 or later. Change the matching `_wo_version` to send a new value.
+- `secret_key_wo_version` (Number) Change it to send the write-only value again: Terraform keeps no copy of that value to notice a change by. Never sent to the API.
 - `url` (String) URL of the device security service.
 
 
@@ -102,8 +109,12 @@ Read-Only:
 
 Optional:
 
-- `api_token` (String) API token for the Netskope tenant. It is never returned.
-- `bootstrap_api_token` (String) API token used to bootstrap the Netskope tenant. It is never returned.
+- `api_token` (String, Sensitive) API token for the Netskope tenant. It is never returned. Hidden in plan output but stored in state; its write-only `_wo` counterpart keeps it out of state as well.
+- `api_token_wo` (String, Sensitive) API token for the Netskope tenant. It is never returned. Write-only: sent to the API but never stored in plan or state, which takes Terraform 1.11 or later. Change the matching `_wo_version` to send a new value.
+- `api_token_wo_version` (Number) Change it to send the write-only value again: Terraform keeps no copy of that value to notice a change by. Never sent to the API.
+- `bootstrap_api_token` (String, Sensitive) API token used to bootstrap the Netskope tenant. It is never returned. Hidden in plan output but stored in state; its write-only `_wo` counterpart keeps it out of state as well.
+- `bootstrap_api_token_wo` (String, Sensitive) API token used to bootstrap the Netskope tenant. It is never returned. Write-only: sent to the API but never stored in plan or state, which takes Terraform 1.11 or later. Change the matching `_wo_version` to send a new value.
+- `bootstrap_api_token_wo_version` (Number) Change it to send the write-only value again: Terraform keeps no copy of that value to notice a change by. Never sent to the API.
 - `url` (String) URL of the Netskope tenant.
 
 

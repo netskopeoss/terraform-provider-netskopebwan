@@ -74,7 +74,6 @@ Read-Only:
 
 Read-Only:
 
-- `shared_secret` (String) Secret used to sign webhook payloads. Never returned on reads.
 - `url` (String)
 
 

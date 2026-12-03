@@ -26,7 +26,30 @@ const (
 	// declinedKey holds the API paths the provider deliberately does not expose,
 	// each with the reason, so that prep can name every other path it finds.
 	declinedKey = "x_terraform_declined"
+	// secretsKey lists the API fields holding a secret that the spec does not
+	// mark writeOnly, at the top level because a field name is shared.
+	secretsKey = "x_terraform_secrets"
 )
+
+// readSecrets reads the fields to treat as secrets beyond those the spec marks
+// writeOnly.
+func readSecrets(path string) ([]string, error) {
+	doc, err := readYAML(path)
+	if err != nil {
+		return nil, err
+	}
+
+	raw, _ := doc[secretsKey].([]any)
+	out := make([]string, 0, len(raw))
+
+	for _, entry := range raw {
+		if name := stringOr(entry); name != "" {
+			out = append(out, name)
+		}
+	}
+
+	return out, nil
+}
 
 // readCoverage reads the paths the configuration accounts for: those an object
 // exposes, and those declined with a reason. Prep warns about every spec path that

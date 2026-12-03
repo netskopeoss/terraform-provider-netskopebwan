@@ -64,9 +64,11 @@ Required:
 <a id="nestedatt--config--pager_duty"></a>
 ### Nested Schema for `config.pager_duty`
 
-Required:
+Optional:
 
-- `routing_key` (String) PagerDuty routing (integration) key. Never returned on reads.
+- `routing_key` (String, Sensitive) PagerDuty routing (integration) key. Never returned on reads. Hidden in plan output but stored in state; its write-only `_wo` counterpart keeps it out of state as well, and exactly one of the two has to be set.
+- `routing_key_wo` (String, Sensitive) PagerDuty routing (integration) key. Never returned on reads. Write-only: sent to the API but never stored in plan or state, which takes Terraform 1.11 or later. Change the matching `_wo_version` to send a new value.
+- `routing_key_wo_version` (Number) Change it to send the write-only value again: Terraform keeps no copy of that value to notice a change by. Never sent to the API.
 
 
 <a id="nestedatt--config--webhook"></a>
@@ -78,7 +80,9 @@ Required:
 
 Optional:
 
-- `shared_secret` (String) Secret used to sign webhook payloads. Never returned on reads.
+- `shared_secret` (String, Sensitive) Secret used to sign webhook payloads. Never returned on reads. Hidden in plan output but stored in state; its write-only `_wo` counterpart keeps it out of state as well.
+- `shared_secret_wo` (String, Sensitive) Secret used to sign webhook payloads. Never returned on reads. Write-only: sent to the API but never stored in plan or state, which takes Terraform 1.11 or later. Change the matching `_wo_version` to send a new value.
+- `shared_secret_wo_version` (Number) Change it to send the write-only value again: Terraform keeps no copy of that value to notice a change by. Never sent to the API.
 
 
 

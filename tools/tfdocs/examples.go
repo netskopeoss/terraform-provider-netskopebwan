@@ -23,6 +23,7 @@ import (
 	"github.com/netskopeoss/terraform-provider-netskopebwan/internal/genresource"
 	"github.com/netskopeoss/terraform-provider-netskopebwan/internal/provider"
 	"github.com/netskopeoss/terraform-provider-netskopebwan/internal/registry"
+	"github.com/netskopeoss/terraform-provider-netskopebwan/internal/tfschema"
 )
 
 // Examples are generated because there is a documentation page per object, and a
@@ -435,7 +436,11 @@ func resourceExample(ctx context.Context, typeName string, definition genresourc
 	}
 
 	fmt.Fprintf(&out, "resource %q %q {\n", typeName, exampleLabel)
-	out.WriteString(indent(arguments(ctx, attributes, "", definition.RawJSONAttributes, definition.VariantBlocks), "  "))
+	out.WriteString(indent(arguments(ctx, attributes, "", knownPaths{
+		rawJSON:         definition.RawJSONAttributes,
+		variants:        definition.VariantBlocks,
+		requiredSecrets: definition.RequiredSecrets,
+	}), "  "))
 	out.WriteString("}\n")
 
 	return out.String()
@@ -539,7 +544,7 @@ func listExample(ctx context.Context, typeName string, definition genresource.De
 	fmt.Fprintf(&out, "list %q %q {\n", typeName, exampleLabel)
 	fmt.Fprintf(&out, "  provider = %s\n", provider.TypeName)
 
-	required := arguments(ctx, attributes, "", nil, nil)
+	required := arguments(ctx, attributes, "", knownPaths{})
 	_, filterable := attributes[filterAttribute]
 
 	if required != "" || filterable {
@@ -604,7 +609,10 @@ func dataBlock(ctx context.Context, typeName, label string, definition genresour
 	var out strings.Builder
 
 	fmt.Fprintf(&out, "data %q %q {\n", typeName, label)
-	out.WriteString(indent(arguments(ctx, attributes, "", definition.RawJSONAttributes, definition.VariantBlocks), "  "))
+	out.WriteString(indent(arguments(ctx, attributes, "", knownPaths{
+		rawJSON:  definition.RawJSONAttributes,
+		variants: definition.VariantBlocks,
+	}), "  "))
 	out.WriteString("}\n")
 
 	return out.String()
@@ -631,7 +639,7 @@ func force(attributes map[string]exampleAttribute, name string) map[string]examp
 // settableArguments renders every argument a practitioner may set, for a block
 // that requires none of them. It is the fallback for arguments, not a second way
 // of writing an example: an object's top level is always what it requires.
-func settableArguments(ctx context.Context, attributes map[string]exampleAttribute, prefix string, rawJSON, variants []string) string {
+func settableArguments(ctx context.Context, attributes map[string]exampleAttribute, prefix string, known knownPaths) string {
 	optional := make(map[string]exampleAttribute, len(attributes))
 
 	for name, attribute := range attributes {
@@ -640,7 +648,7 @@ func settableArguments(ctx context.Context, attributes map[string]exampleAttribu
 		}
 	}
 
-	return arguments(ctx, promote(optional), prefix, rawJSON, variants)
+	return arguments(ctx, promote(optional), prefix, known)
 }
 
 // promote makes attributes look required, so arguments renders them. It is only
@@ -663,7 +671,7 @@ func promote(attributes map[string]exampleAttribute) map[string]exampleAttribute
 // Lines are aligned the way terraform fmt aligns them — a run of single-line
 // arguments shares a column, and a block interrupts the run — so that a generated
 // example passes the formatting check.
-func arguments(ctx context.Context, attributes map[string]exampleAttribute, prefix string, rawJSON, variants []string) string {
+func arguments(ctx context.Context, attributes map[string]exampleAttribute, prefix string, known knownPaths) string {
 	names := slices.Sorted(maps.Keys(attributes))
 	chosen := make([]exampleAttribute, 0, len(names))
 	variantTaken := false
@@ -673,9 +681,17 @@ func arguments(ctx context.Context, attributes map[string]exampleAttribute, pref
 		path := join(prefix, name)
 
 		switch {
+		// A secret is shown in its write-only form, the one that stays out of state,
+		// wherever the secret itself would have been shown.
+		case hasWriteOnlyForm(attributes, name):
+			if attribute.required() || slices.Contains(known.requiredSecrets, path) {
+				chosen = append(chosen, attributes[name+tfschema.WriteOnlySuffix], attributes[name+tfschema.WriteOnlyVersionSuffix])
+			}
+		case isWriteOnlyCompanion(attributes, name):
+			continue
 		case attribute.required():
 			chosen = append(chosen, attribute)
-		case slices.Contains(variants, path) && !variantTaken:
+		case slices.Contains(known.variants, path) && !variantTaken:
 			chosen = append(chosen, attribute)
 			variantTaken = true
 		}
@@ -685,7 +701,7 @@ func arguments(ctx context.Context, attributes map[string]exampleAttribute, pref
 	widths := make([]int, len(chosen))
 
 	for i, attribute := range chosen {
-		rendered = append(rendered, value(ctx, attribute, join(prefix, attribute.name), rawJSON, variants))
+		rendered = append(rendered, value(ctx, attribute, join(prefix, attribute.name), known))
 		widths[i] = len(attribute.name)
 	}
 
@@ -719,16 +735,16 @@ func arguments(ctx context.Context, attributes map[string]exampleAttribute, pref
 // allows where it restricts them, the required arguments again for a nested
 // object, and otherwise a placeholder named after the attribute — a value nobody
 // could mistake for a working one, which is the point.
-func value(ctx context.Context, attribute exampleAttribute, path string, rawJSON, variants []string) string {
+func value(ctx context.Context, attribute exampleAttribute, path string, known knownPaths) string {
 	if nested, ok := attribute.nested(); ok {
-		inner := arguments(ctx, nested, path, rawJSON, variants)
+		inner := arguments(ctx, nested, path, known)
 
 		// A block with nothing required of it would come out empty, which says
 		// less than nothing: a cloud account's credentials are all optional and
 		// are the entire reason the block exists. Where there is nothing to be
 		// required, everything settable is shown instead.
 		if strings.TrimSpace(inner) == "" {
-			inner = settableArguments(ctx, nested, path, rawJSON, variants)
+			inner = settableArguments(ctx, nested, path, known)
 		}
 
 		body := "{\n" + indent(inner, "  ") + "}"
@@ -740,7 +756,7 @@ func value(ctx context.Context, attribute exampleAttribute, path string, rawJSON
 		return body
 	}
 
-	if slices.Contains(rawJSON, path) {
+	if slices.Contains(known.rawJSON, path) {
 		// The attribute carries a JSON document as a string. jsonencode is how a
 		// configuration writes one without escaping it by hand.
 		return "jsonencode({})"
@@ -767,8 +783,55 @@ func value(ctx context.Context, attribute exampleAttribute, path string, rawJSON
 		return "{}"
 
 	default:
-		return scalar(attribute.name, attribute.valueType(), reference(path))
+		// The write-only form of a secret takes the secret's own placeholder.
+		name := attribute.name
+		if attribute.writeOnly() {
+			name = strings.TrimSuffix(name, tfschema.WriteOnlySuffix)
+		}
+
+		return scalar(name, attribute.valueType(), reference(path))
 	}
+}
+
+// knownPaths carries what the definition knows about attributes and the schema
+// cannot say: which strings are JSON documents, which blocks are alternatives,
+// and which secrets the API requires in one form or the other.
+type knownPaths struct {
+	rawJSON         []string
+	variants        []string
+	requiredSecrets []string
+}
+
+type writeOnly interface {
+	IsWriteOnly() bool
+}
+
+func (a exampleAttribute) writeOnly() bool {
+	value, ok := a.attribute.(writeOnly)
+
+	return ok && value.IsWriteOnly()
+}
+
+// hasWriteOnlyForm reports whether name is a secret with a write-only form beside
+// it.
+func hasWriteOnlyForm(attributes map[string]exampleAttribute, name string) bool {
+	companion, ok := attributes[name+tfschema.WriteOnlySuffix]
+
+	return ok && companion.writeOnly()
+}
+
+// isWriteOnlyCompanion reports whether name is a secret's write-only form or its
+// version, which are shown only in the secret's place.
+func isWriteOnlyCompanion(attributes map[string]exampleAttribute, name string) bool {
+	if secret, ok := strings.CutSuffix(name, tfschema.WriteOnlyVersionSuffix); ok {
+		return hasWriteOnlyForm(attributes, secret)
+	}
+
+	if secret, ok := strings.CutSuffix(name, tfschema.WriteOnlySuffix); ok {
+		return hasWriteOnlyForm(attributes, secret)
+	}
+
+	return false
 }
 
 // reference reports whether an attribute named like an id is likely to be one.
