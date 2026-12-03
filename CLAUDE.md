@@ -61,7 +61,12 @@ Derived from the configuration, so there is no second place to update: a read
 path without `{id}` is refreshed by walking its collection; a resource with no
 update forces replacement; a path placeholder other than `{id}` becomes a
 required attribute that forces replacement; a data source gains `filter` where
-the collection is filterable.
+the collection is filterable; a resource's identity is its path placeholders
+and `id` — the parts its import ID joins with `/` — plus `operating_tenant_id`.
+That identity is built from state and never from a response, which is what
+keeps it from changing during the object's life; the framework fails a read or
+update whose identity moves. Read sets one even when the object is gone,
+because state written before identities existed has none to fall back on.
 
 Two of those are about collections, and both are `tfgen prep` rewriting the spec
 rather than runtime behaviour to be found in the schema:

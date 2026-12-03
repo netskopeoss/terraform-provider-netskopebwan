@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/resource/identityschema"
 	rschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 
@@ -69,6 +70,7 @@ var (
 	_ resource.Resource                   = (*genericResource)(nil)
 	_ resource.ResourceWithConfigure      = (*genericResource)(nil)
 	_ resource.ResourceWithImportState    = (*genericResource)(nil)
+	_ resource.ResourceWithIdentity       = (*genericResource)(nil)
 	_ resource.ResourceWithModifyPlan     = (*genericResource)(nil)
 	_ resource.ResourceWithValidateConfig = (*genericResource)(nil)
 )
@@ -86,8 +88,9 @@ type genericResource struct {
 	def  Definition
 	meta *Meta
 
-	schema rschema.Schema
-	model  *tfschema.Model
+	schema         rschema.Schema
+	identitySchema identityschema.Schema
+	model          *tfschema.Model
 }
 
 // prepare builds the schema and its model on first use. The framework creates a
@@ -100,6 +103,15 @@ func (r *genericResource) prepare(ctx context.Context) {
 
 	r.schema = decorate(ctx, r.def)
 	r.model = tfschema.FromResource(ctx, r.schema, r.def.RawJSONAttributes, r.def.VariantBlocks, r.def.FieldNames)
+
+	// An identity attribute is described the way the resource attribute it mirrors
+	// is, so the two cannot drift apart.
+	descriptions := map[string]string{}
+	for name, attribute := range r.schema.Attributes {
+		descriptions[name] = attribute.GetDescription()
+	}
+
+	r.identitySchema = identitySchemaFor(r.def, descriptions)
 }
 
 func (r *genericResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -172,6 +184,7 @@ func (r *genericResource) Create(ctx context.Context, req resource.CreateRequest
 	}
 
 	resp.State.Raw = state
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.Identity, state)...)
 }
 
 func (r *genericResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -189,6 +202,12 @@ func (r *genericResource) Read(ctx context.Context, req resource.ReadRequest, re
 	if resp.Diagnostics.HasError() {
 		return
 	}
+
+	// The identity comes from what was asked for, not from what came back: it is
+	// the same either way when the object is there, and the framework wants one
+	// even when it is not — for state written before resources had identities, a
+	// read finding the object gone would otherwise fail rather than plan it anew.
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.Identity, state)...)
 
 	if !found {
 		resp.State.RemoveResource(ctx)
@@ -259,6 +278,7 @@ func (r *genericResource) Update(ctx context.Context, req resource.UpdateRequest
 	}
 
 	resp.State.Raw = state
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.Identity, state)...)
 }
 
 func (r *genericResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -288,9 +308,10 @@ func (r *genericResource) Delete(ctx context.Context, req resource.DeleteRequest
 	}
 }
 
-// ImportState accepts the path placeholders of the resource, ending with its id,
-// joined by "/" — just "id" for most resources, "group_id/id" for one nested
-// under a parent.
+// ImportState accepts either an identity (an import block's `identity`,
+// Terraform 1.12 and later; see identity.go) or a string ID: the path
+// placeholders of the resource, ending with its id, joined by "/" — just "id"
+// for most resources, "group_id/id" for one nested under a parent.
 //
 // An object in another operating tenant is imported by prefixing that ID with
 // the tenant, spelled the way the endpoint's host spells it: "tid-42/id". The
@@ -308,8 +329,24 @@ func (r *genericResource) Delete(ctx context.Context, req resource.DeleteRequest
 func (r *genericResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	r.prepare(ctx)
 
+	if req.ID == "" && req.Identity != nil && !req.Identity.Raw.IsNull() {
+		r.importIdentity(ctx, req.Identity, resp)
+	} else {
+		r.importID(ctx, req.ID, resp)
+	}
+
+	// Either way the identity is rebuilt from the state just written, so it is
+	// the one every later read derives: an identity given with an empty tenant,
+	// say, comes out with none.
+	if !resp.Diagnostics.HasError() {
+		resp.Diagnostics.Append(r.setIdentity(ctx, resp.Identity, resp.State.Raw)...)
+	}
+}
+
+// importID parses a string import ID into state.
+func (r *genericResource) importID(ctx context.Context, id string, resp *resource.ImportStateResponse) {
 	names := r.def.IdentityAttributes()
-	parts := strings.Split(req.ID, "/")
+	parts := strings.Split(id, "/")
 
 	if len(parts) == len(names)+1 {
 		if tenant, ok := strings.CutPrefix(parts[0], operatingTenantImportPrefix); ok && tenant != "" {
@@ -321,7 +358,7 @@ func (r *genericResource) ImportState(ctx context.Context, req resource.ImportSt
 	if len(parts) != len(names) || slices.Contains(parts, "") {
 		resp.Diagnostics.AddError(
 			"Invalid import ID",
-			fmt.Sprintf("Expected %q, got %q.", strings.Join(names, "/"), req.ID),
+			fmt.Sprintf("Expected %q, got %q.", strings.Join(names, "/"), id),
 		)
 
 		return

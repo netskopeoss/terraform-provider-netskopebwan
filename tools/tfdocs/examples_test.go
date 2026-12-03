@@ -137,6 +137,21 @@ func TestImportBlockSaysWhatTheCommandSays(t *testing.T) {
 	require.Equal(t, "import {\n  to = netskopebwan_thing.example\n  id = \"<id>\"\n}\n", plain)
 }
 
+// TestImportIdentityNamesWhatTheIDJoins checks the identity example has one
+// argument per part of the string ID, aligned the way terraform fmt aligns them.
+func TestImportIdentityNamesWhatTheIDJoins(t *testing.T) {
+	nested := genresource.Definition{
+		Name:   "nested",
+		Create: genresource.Operation{Method: "POST", Path: "/parents/{parent_id}/nested"},
+		Read:   genresource.Operation{Method: "GET", Path: "/parents/{parent_id}/nested/{id}"},
+	}
+
+	require.Equal(t,
+		"import {\n  to = netskopebwan_nested.example\n  identity = {\n"+
+			"    parent_id = \"<parent_id>\"\n    id        = \"<id>\"\n  }\n}\n",
+		importIdentityExample("netskopebwan_nested", nested))
+}
+
 // TestDataSourceExampleShowsEveryWayToAddressTheObject covers the three shapes a
 // data source comes in: one object by id or filter, a collection, and an object
 // that hangs off a parent and cannot be found without it.
@@ -278,7 +293,7 @@ func TestEveryObjectHasAnExample(t *testing.T) {
 	for _, definition := range registry.Resources() {
 		dir := filepath.Join("..", "..", "examples", "resources", provider.TypeName+"_"+definition.Name)
 
-		for _, base := range []string{"resource.tf", "import-by-string-id.tf", "import.sh"} {
+		for _, base := range []string{"resource.tf", "import-by-string-id.tf", "import-by-identity.tf", "import.sh"} {
 			_, err := os.Stat(filepath.Join(dir, base))
 			require.NoError(t, err, "%s has no %s; run make examples", definition.Name, base)
 		}

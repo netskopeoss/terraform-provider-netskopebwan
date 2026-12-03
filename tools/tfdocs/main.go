@@ -87,13 +87,24 @@ func runSchema(args []string) error {
 		return diagnostics
 	}
 
+	// Identities are served by an RPC of their own, as Terraform asks for them.
+	identities, err := server.GetResourceIdentitySchemas(ctx, &tfprotov6.GetResourceIdentitySchemasRequest{})
+	if err != nil {
+		return fmt.Errorf("asking the provider for its identity schemas: %w", err)
+	}
+
+	if diagnostics := errorsIn(identities.Diagnostics); diagnostics != nil {
+		return diagnostics
+	}
+
 	document := map[string]any{
 		"format_version": "1.0",
 		"provider_schemas": map[string]any{
 			*address: map[string]any{
-				"provider":            renderSchema(schema.Provider),
-				"resource_schemas":    renderSchemas(schema.ResourceSchemas),
-				"data_source_schemas": renderSchemas(schema.DataSourceSchemas),
+				"provider":                  renderSchema(schema.Provider),
+				"resource_schemas":          renderSchemas(schema.ResourceSchemas),
+				"data_source_schemas":       renderSchemas(schema.DataSourceSchemas),
+				"resource_identity_schemas": renderIdentitySchemas(identities.IdentitySchemas),
 			},
 		},
 	}
@@ -233,6 +244,43 @@ func renderAttribute(attribute *tfprotov6.SchemaAttribute) map[string]any {
 	}
 
 	addDescription(out, attribute.Description, attribute.DescriptionKind)
+
+	return out
+}
+
+// renderIdentitySchemas renders the identity of each resource, which tfplugindocs
+// documents beneath the import block that uses it. An identity attribute is a
+// resource attribute too, so the same names are left out of it.
+func renderIdentitySchemas(schemas map[string]*tfprotov6.ResourceIdentitySchema) map[string]any {
+	out := make(map[string]any, len(schemas))
+
+	for name, schema := range schemas {
+		attributes := map[string]any{}
+
+		for _, attribute := range schema.IdentityAttributes {
+			if !documented(attribute.Name) {
+				continue
+			}
+
+			rendered := map[string]any{"type": json.RawMessage(mustMarshalType(attribute.Type))}
+
+			if attribute.Description != "" {
+				rendered["description"] = attribute.Description
+			}
+
+			if attribute.RequiredForImport {
+				rendered["required_for_import"] = true
+			}
+
+			if attribute.OptionalForImport {
+				rendered["optional_for_import"] = true
+			}
+
+			attributes[attribute.Name] = rendered
+		}
+
+		out[name] = map[string]any{"version": schema.Version, "attributes": attributes}
+	}
 
 	return out
 }

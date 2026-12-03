@@ -108,6 +108,7 @@ func runExamples(args []string) error {
 		for base, content := range map[string]string{
 			"resource.tf":            resourceExample(ctx, typeName, definition, schema),
 			"import-by-string-id.tf": importBlockExample(typeName, definition),
+			"import-by-identity.tf":  importIdentityExample(typeName, definition),
 			"import.sh":              importExample(typeName, definition),
 		} {
 			result, err := writeExample(filepath.Join(dir, base), content)
@@ -415,6 +416,33 @@ func importBlockExample(typeName string, definition genresource.Definition) stri
 	out.WriteString("import {\n")
 	fmt.Fprintf(&out, "  to = %s.%s\n", typeName, exampleLabel)
 	fmt.Fprintf(&out, "  id = %q\n", importID(definition))
+	out.WriteString("}\n")
+
+	return out.String()
+}
+
+// importIdentityExample renders an import block giving the object's identity
+// rather than a string ID (Terraform 1.12 and later): the same attributes as
+// the ID, named, so their order and separator are nothing to remember.
+func importIdentityExample(typeName string, definition genresource.Definition) string {
+	names := definition.IdentityAttributes()
+	width := 0
+
+	for _, name := range names {
+		width = max(width, len(name))
+	}
+
+	var out strings.Builder
+
+	out.WriteString("import {\n")
+	fmt.Fprintf(&out, "  to = %s.%s\n", typeName, exampleLabel)
+	out.WriteString("  identity = {\n")
+
+	for _, name := range names {
+		fmt.Fprintf(&out, "    %-*s = %q\n", width, name, "<"+name+">")
+	}
+
+	out.WriteString("  }\n")
 	out.WriteString("}\n")
 
 	return out.String()
