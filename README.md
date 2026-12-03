@@ -164,7 +164,7 @@ make ci               # everything above, in the order CI runs it
 imports do not exist until it has run, so nothing compiles before it.
 
 `make docs` produces what the registry consumes, which is markdown. The usage
-example and import command on each page come from `examples/`, and `make
+example, import block and import command on each page come from `examples/`, and `make
 examples` writes one per object — from the provider's own schema, so an example is
 made of arguments that exist and is rewritten whenever the schema moves. Each
 generated example opens with a one-line marker saying so, which is how the

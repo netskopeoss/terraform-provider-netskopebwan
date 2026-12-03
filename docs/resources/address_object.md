@@ -67,6 +67,17 @@ Read-Only:
 
 Import is supported using the following syntax:
 
+In Terraform v1.5.0 and later, the [`import` block](https://developer.hashicorp.com/terraform/language/import) can be used with the `id` attribute, for example:
+
+```terraform
+# This object lives under another, so importing it takes the ids of both, in
+# the order the API's own path has them: group_id, id.
+import {
+  to = netskopebwan_address_object.example
+  id = "<group_id>/<id>"
+}
+```
+
 The [`terraform import` command](https://developer.hashicorp.com/terraform/cli/commands/import) can be used, for example:
 
 ```shell

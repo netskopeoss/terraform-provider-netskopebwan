@@ -218,3 +218,102 @@ func TestTenantClientsCachesOneClientPerTenant(t *testing.T) {
 	require.NoError(t, err)
 	require.NotSame(t, first, other)
 }
+
+// importResource runs an import of id and returns the response.
+func importResource(t *testing.T, res resource.Resource, schema rschema.Schema, id string) *resource.ImportStateResponse {
+	t.Helper()
+
+	importer, ok := res.(resource.ResourceWithImportState)
+	require.True(t, ok)
+
+	resp := &resource.ImportStateResponse{State: tfsdk.State{Schema: schema, Raw: nullValue(t, schema)}}
+	importer.ImportState(context.Background(), resource.ImportStateRequest{ID: id}, resp)
+
+	return resp
+}
+
+// TestImportReachesTheOperatingTenant follows an import the way Terraform runs
+// one: ImportState, then a read of the state it left. ImportState is given the
+// ID and nothing else, so the tenant has to travel in the ID; and the read is
+// where it matters, because an object of another tenant is only found there.
+func TestImportReachesTheOperatingTenant(t *testing.T) {
+	_, tenant, meta := newTenantAPI(t)
+
+	tenant.EXPECT().
+		Do(gomock.Any(), request(http.MethodGet, "/things/thing-1")).
+		Return(json.RawMessage(`{"id": "thing-1", "name": "first"}`), nil)
+
+	res, schema := newResource(t, thingDefinition(), meta)
+
+	imported := importResource(t, res, schema, "tid-42/thing-1")
+	require.False(t, imported.Diagnostics.HasError(), "%v", imported.Diagnostics)
+	require.Equal(t, "42", attributeString(t, imported.State.Raw, OperatingTenantAttribute),
+		"the tenant is recorded without the host's prefix, the way a configuration writes it")
+	require.Equal(t, "thing-1", attributeString(t, imported.State.Raw, "id"))
+
+	read := readResource(t, res, schema, imported.State.Raw)
+	require.False(t, read.Diagnostics.HasError(), "%v", read.Diagnostics)
+	require.Equal(t, "first", attributeString(t, read.State.Raw, "name"))
+	require.Equal(t, "42", attributeString(t, read.State.Raw, OperatingTenantAttribute))
+}
+
+// TestImportReachesTheOperatingTenantOfANestedObject covers an object with no
+// single-object read, which is found by walking its parent's collection — in
+// the tenant the ID named, under the parent the ID named.
+func TestImportReachesTheOperatingTenantOfANestedObject(t *testing.T) {
+	_, tenant, meta := newTenantAPI(t)
+
+	tenant.EXPECT().
+		Do(gomock.Any(), request(http.MethodGet, "/groups/group-1/nested")).
+		Return(page("", false, object("nested-1", "first")), nil)
+
+	res, schema := newResource(t, nestedDefinition(), meta)
+
+	imported := importResource(t, res, schema, "tid-42/group-1/nested-1")
+	require.False(t, imported.Diagnostics.HasError(), "%v", imported.Diagnostics)
+	require.Equal(t, "42", attributeString(t, imported.State.Raw, OperatingTenantAttribute))
+	require.Equal(t, "group-1", attributeString(t, imported.State.Raw, "group_id"))
+	require.Equal(t, "nested-1", attributeString(t, imported.State.Raw, "id"))
+
+	read := readResource(t, res, schema, imported.State.Raw)
+	require.False(t, read.Diagnostics.HasError(), "%v", read.Diagnostics)
+	require.Equal(t, "first", attributeString(t, read.State.Raw, "name"))
+}
+
+// TestImportWithoutATenantStaysInTheProvidersTenant pins the ordinary case: an
+// ID with no prefix leaves the attribute unset, and the object is read where
+// the provider's endpoint points.
+func TestImportWithoutATenantStaysInTheProvidersTenant(t *testing.T) {
+	own, _, meta := newTenantAPI(t)
+
+	own.EXPECT().
+		Do(gomock.Any(), request(http.MethodGet, "/things/thing-1")).
+		Return(json.RawMessage(`{"id": "thing-1", "name": "first"}`), nil)
+
+	res, schema := newResource(t, thingDefinition(), meta)
+
+	imported := importResource(t, res, schema, "thing-1")
+	require.False(t, imported.Diagnostics.HasError(), "%v", imported.Diagnostics)
+	require.Empty(t, attributeString(t, imported.State.Raw, OperatingTenantAttribute))
+
+	read := readResource(t, res, schema, imported.State.Raw)
+	require.False(t, read.Diagnostics.HasError(), "%v", read.Diagnostics)
+}
+
+// TestImportRefusesWhatIsNotATenant covers the IDs that are one segment too long
+// without naming a tenant. Read by length alone, "a/thing-1" would send the
+// provider's token to the host of a tenant called "a"; it is a mistyped ID, and
+// is refused the way any other is, without mentioning the tenant form.
+func TestImportRefusesWhatIsNotATenant(t *testing.T) {
+	_, _, meta := newTenantAPI(t)
+
+	res, schema := newResource(t, thingDefinition(), meta)
+
+	for _, id := range []string{"a/thing-1", "tid-/thing-1", "tid-42/", "tid-42/x/thing-1", ""} {
+		resp := importResource(t, res, schema, id)
+
+		require.True(t, resp.Diagnostics.HasError(), "%q was accepted", id)
+		require.Contains(t, resp.Diagnostics.Errors()[0].Detail(), `Expected "id"`, id)
+		require.NotContains(t, resp.Diagnostics.Errors()[0].Detail(), OperatingTenantAttribute, id)
+	}
+}

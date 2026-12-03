@@ -36,9 +36,16 @@ const OperatingTenantAttribute = "operating_tenant_id"
 const operatingTenantDescription = "Identifier of the tenant to manage this object in, " +
 	"instead of the tenant the provider's `endpoint` names. The endpoint's tenant domain is " +
 	"replaced with `tid-<operating_tenant_id>`. Changing it moves the object to another tenant, " +
-	"which means replacing it. Undocumented and unsupported: it exists for tooling that " +
+	"which means replacing it. To import an object from another tenant, prefix its import ID " +
+	"with `tid-<operating_tenant_id>/`. Undocumented and unsupported: it exists for tooling that " +
 	"administers many tenants through one provider configuration, and it appears in no " +
 	"published documentation."
+
+// operatingTenantImportPrefix marks the leading segment of an import ID that
+// names the operating tenant, e.g. "tid-42/6501f0c2e4b0a1b2c3d4e5f6". It is the
+// prefix the tenant's own host carries, so an ID reads the way the URL it is
+// read from does.
+const operatingTenantImportPrefix = "tid-"
 
 // operatingTenantResourceAttribute is the attribute as a resource carries it.
 // Pointing an existing object at another tenant is not an update the API can
