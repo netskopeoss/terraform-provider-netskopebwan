@@ -5,6 +5,7 @@ import (
 	"maps"
 	"os"
 	"slices"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 )
@@ -26,25 +27,68 @@ const (
 	// declinedKey holds the API paths the provider deliberately does not expose,
 	// each with the reason, so that prep can name every other path it finds.
 	declinedKey = "x_terraform_declined"
-	// secretsKey lists the API fields holding a secret that the spec does not
-	// mark writeOnly, at the top level because a field name is shared.
-	secretsKey = "x_terraform_secrets"
+	// secretsKey lists, on a resource, the attributes holding a secret that the
+	// spec does not mark writeOnly.
+	secretsKey = "secrets"
 )
 
-// readSecrets reads the fields to treat as secrets beyond those the spec marks
-// writeOnly.
-func readSecrets(path string) ([]string, error) {
+// secretClaim is one attribute a resource declares a secret, with the request
+// bodies it is written through.
+type secretClaim struct {
+	Object     string
+	Attribute  string
+	Operations []operationRef
+}
+
+type operationRef struct {
+	Path   string
+	Method string
+}
+
+// readSecretClaims reads the secrets each resource declares in
+// `x_terraform.secrets`, as Terraform attribute paths, with the create and update
+// operations whose bodies carry them. A variant's operations are its own clones,
+// which is where its attribute paths hold.
+func readSecretClaims(path string) ([]secretClaim, error) {
 	doc, err := readYAML(path)
 	if err != nil {
 		return nil, err
 	}
 
-	raw, _ := doc[secretsKey].([]any)
-	out := make([]string, 0, len(raw))
+	resources, _ := doc["resources"].(map[string]any)
 
-	for _, entry := range raw {
-		if name := stringOr(entry); name != "" {
-			out = append(out, name)
+	var out []secretClaim
+
+	for _, name := range slices.Sorted(maps.Keys(resources)) {
+		object, _ := resources[name].(map[string]any)
+		extension, _ := object[terraformKey].(map[string]any)
+
+		attributes, _ := extension[secretsKey].([]any)
+		if len(attributes) == 0 {
+			continue
+		}
+
+		var operations []operationRef
+
+		for _, kind := range []string{"create", "update"} {
+			operation, _ := object[kind].(map[string]any)
+
+			apiPath := stringOr(operation["path"])
+			if apiPath == "" {
+				continue
+			}
+
+			if variant := objectVariant(object); variant != "" {
+				apiPath += VariantSeparator + variant
+			}
+
+			operations = append(operations, operationRef{Path: apiPath, Method: strings.ToLower(stringOr(operation["method"]))})
+		}
+
+		for _, attribute := range attributes {
+			if attributePath := stringOr(attribute); attributePath != "" {
+				out = append(out, secretClaim{Object: name, Attribute: attributePath, Operations: operations})
+			}
 		}
 	}
 

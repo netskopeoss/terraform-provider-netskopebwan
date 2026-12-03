@@ -83,9 +83,9 @@ type Prep struct {
 	exposed  []string
 	declined map[string]string
 
-	// secrets lists the API fields holding a secret that the spec does not mark
-	// writeOnly; see markSecrets.
-	secrets []string
+	// secrets lists the attributes resources declare secrets although the spec
+	// does not mark them writeOnly; see markSecrets.
+	secrets []secretClaim
 
 	// taken records the branch each synthetic component was built from, so the
 	// metadata reaches the path that references it. direct marks the components
@@ -154,11 +154,6 @@ func (p *Prep) Run() {
 	// Before anything follows a $ref, since following a cycle is what never ends.
 	p.breakRecursion()
 
-	// Secrets gain their write-only companions, and responses lose them, before any
-	// schema is cloned for a variant or an element, so that every clone agrees.
-	p.markSecrets()
-	p.separateResponses()
-
 	// An object the API only lists has its element schema lifted onto a path of its
 	// own, before any path is cloned.
 	p.emitElementPaths()
@@ -167,6 +162,12 @@ func (p *Prep) Run() {
 	// schema has been split across properties there is no composition left to
 	// take a variant of.
 	p.emitVariantPaths()
+
+	// After the variants are cloned, so that a variant's secrets are claimed on its
+	// own clone, in the attribute paths its Terraform type has; before any response
+	// is reshaped, so that every response loses its secrets.
+	p.markSecrets()
+	p.separateResponses()
 
 	// Collections are reshaped after cloning so that a variant's clone of a list
 	// endpoint is reshaped too.

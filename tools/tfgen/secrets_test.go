@@ -8,14 +8,14 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func runPrepWithSecrets(t *testing.T, document string, secrets ...string) (map[string]any, []string) {
+func runPrepWithSecrets(t *testing.T, document string, claims ...secretClaim) (map[string]any, []string) {
 	t.Helper()
 
 	doc := parse(t, document)
 	prep := NewPrep(doc)
 
-	for _, name := range secrets {
-		prep.Secret(name)
+	for _, claim := range claims {
+		prep.ClaimSecret(claim)
 	}
 
 	prep.Run()
@@ -32,11 +32,18 @@ func properties(t *testing.T, schema map[string]any) map[string]any {
 	return out
 }
 
-// A secret — marked writeOnly by the spec, or named by the configuration where
-// the spec only says so in prose — gains a write-only form and the version that
+// A secret — marked writeOnly by the spec, or claimed by a resource where the
+// spec only says so in prose — gains a write-only form and the version that
 // resends it, and stops being required: either form satisfies the API.
 func TestPrepGivesEverySecretAWriteOnlyForm(t *testing.T) {
 	doc, warnings := runPrepWithSecrets(t, `
+paths:
+  /radius-servers:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RadiusServerCreate'}
 components:
   schemas:
     RadiusServerCreate:
@@ -49,9 +56,12 @@ components:
       type: object
       properties:
         auth_passphrase: {type: string, writeOnly: true}
-`, "secret", "nowhere")
+`,
+		secretClaim{Object: "radius_server", Attribute: "secret", Operations: []operationRef{{Path: "/radius-servers", Method: "post"}}},
+		secretClaim{Object: "radius_server", Attribute: "nowhere", Operations: []operationRef{{Path: "/radius-servers", Method: "post"}}},
+	)
 
-	require.Equal(t, []string{"x_terraform_secrets names nowhere, which no schema in the spec has"}, warnings)
+	require.Equal(t, []string{"resource radius_server declares nowhere a secret, but no request body it writes has that attribute"}, warnings)
 
 	radius := schema(t, doc, "RadiusServerCreate")
 	require.ElementsMatch(t, []string{"name"}, stringList(radius["required"]))
@@ -61,7 +71,7 @@ components:
 
 	secret, _ := fields["secret"].(map[string]any)
 	require.Equal(t, "It is never returned. "+RequiredSecretDescriptionSuffix, secret["description"])
-	require.Equal(t, true, secret["writeOnly"], "a secret named by the configuration is one the API never returns")
+	require.Equal(t, true, secret["writeOnly"], "a secret a resource claims is one the API never returns")
 
 	writeOnly, _ := fields["secret_wo"].(map[string]any)
 	require.Equal(t, "string", writeOnly["type"])
@@ -137,4 +147,48 @@ components:
 		config, _ := properties(t, schema(t, doc, name))["config"].(map[string]any)
 		require.ElementsMatch(t, []string{"email", "webhook"}, slices.Collect(maps.Keys(properties(t, config))), name)
 	}
+}
+
+// A claim is a Terraform attribute path, so it reaches into the block standing
+// for one form of a composed schema by the name that block will have — and claims
+// only the field that resource writes, not every field sharing its name.
+func TestPrepClaimsASecretThroughTheBlockOfAForm(t *testing.T) {
+	doc, warnings := runPrepWithSecrets(t, `
+paths:
+  /cloud-accounts:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CloudAccountCreate'}
+components:
+  schemas:
+    IaasAwsInput:
+      type: object
+      properties:
+        key_id: {type: string}
+        secret_access_key: {type: string}
+    IaasAzureInput:
+      type: object
+      properties:
+        tenant: {type: string}
+        secret_access_key: {type: string}
+    CloudAccountCreate:
+      type: object
+      properties:
+        config:
+          oneOf:
+            - $ref: '#/components/schemas/IaasAwsInput'
+            - $ref: '#/components/schemas/IaasAzureInput'
+`, secretClaim{
+		Object:     "cloud_account",
+		Attribute:  "config.aws.secret_access_key",
+		Operations: []operationRef{{Path: "/cloud-accounts", Method: "post"}},
+	})
+
+	require.Empty(t, warnings)
+
+	require.Contains(t, properties(t, schema(t, doc, "IaasAwsInput")), "secret_access_key_wo")
+	require.NotContains(t, properties(t, schema(t, doc, "IaasAzureInput")), "secret_access_key_wo",
+		"a field is a secret where a resource says so, not wherever its name turns up")
 }

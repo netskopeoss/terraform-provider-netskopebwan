@@ -42,47 +42,146 @@ const (
 	readSuffix = VariantSeparator + "read"
 )
 
-// Secret names an API field that holds a secret although the spec does not mark
-// it writeOnly. The spec says "It is never returned." of several such fields in
-// prose only.
-func (p *Prep) Secret(name string) {
-	if !slices.Contains(p.secrets, name) {
-		p.secrets = append(p.secrets, name)
-	}
+// ClaimSecret records an attribute a resource declares a secret although the
+// spec does not mark it writeOnly. The spec says "It is never returned." of
+// several such fields in prose only.
+func (p *Prep) ClaimSecret(claim secretClaim) {
+	p.secrets = append(p.secrets, claim)
 }
 
-// markSecrets finds every secret — a property the spec marks writeOnly, or one
-// generator_config.yml names — and gives it its write-only companions.
+// markSecrets finds every secret — a property the spec marks writeOnly, or one a
+// resource claims — and gives it its write-only companions.
 func (p *Prep) markSecrets() {
-	found := map[string]bool{}
+	for _, claim := range p.secrets {
+		p.claimSecret(claim)
+	}
 
 	p.walkObjects(p.doc, func(object map[string]any) {
 		properties, _ := object["properties"].(map[string]any)
 
 		for _, name := range slices.Sorted(maps.Keys(properties)) {
 			property, ok := properties[name].(map[string]any)
-			if !ok || strings.HasSuffix(name, writeOnlySuffix) || strings.HasSuffix(name, versionSuffix) {
-				continue
-			}
-
-			listed := slices.Contains(p.secrets, name)
-			if listed {
-				found[name] = true
-			}
-
-			if !listed && property["writeOnly"] != true {
+			if !ok || property["writeOnly"] != true || isSecretCompanion(name) || isMarkedSecret(property) {
 				continue
 			}
 
 			p.markSecret(object, properties, name, property)
 		}
 	})
+}
 
-	for _, name := range p.secrets {
-		if !found[name] {
-			p.warnf("x_terraform_secrets names %s, which no schema in the spec has", name)
+// claimSecret marks the property a claim names writeOnly in every request body it
+// is written through, which is all markSecrets needs to find it.
+func (p *Prep) claimSecret(claim secretClaim) {
+	paths, _ := p.doc["paths"].(map[string]any)
+	segments := strings.Split(claim.Attribute, ".")
+	found := false
+
+	for _, operation := range claim.Operations {
+		item, _ := paths[operation.Path].(map[string]any)
+		method, _ := item[operation.Method].(map[string]any)
+		body, _ := nestedMap(method, "requestBody", "content", "application/json", "schema")
+
+		if property := p.propertyAt(body, segments); property != nil {
+			property["writeOnly"] = true
+			found = true
 		}
 	}
+
+	if !found {
+		p.warnf("resource %s declares %s a secret, but no request body it writes has that attribute", claim.Object, claim.Attribute)
+	}
+}
+
+// propertyAt finds the property a Terraform attribute path names in a schema: a
+// segment is a property, or the block standing for one form of a composed schema,
+// named the way collapseComposition will name it. Nothing is normalised on the
+// way, so the schemas are left for prep's own pass over them.
+func (p *Prep) propertyAt(schema map[string]any, segments []string) map[string]any {
+	schema = p.deref(schema)
+	if schema == nil {
+		return nil
+	}
+
+	if properties, ok := schema["properties"].(map[string]any); ok {
+		if property, ok := properties[segments[0]].(map[string]any); ok {
+			if len(segments) == 1 {
+				return property
+			}
+
+			return p.propertyAt(property, segments[1:])
+		}
+	}
+
+	key := compositionKey(schema)
+	if key == "" || len(segments) == 1 {
+		return nil
+	}
+
+	var (
+		branches []map[string]any
+		refs     []string
+	)
+
+	for _, entry := range anyMaps(schema[key]) {
+		branch := p.deref(entry)
+		if branch == nil || isNullSchema(branch) {
+			continue
+		}
+
+		branches = append(branches, branch)
+		refs = append(refs, stringOr(entry["$ref"]))
+	}
+
+	discriminator, byValue := discriminatorOf(schema)
+
+	for i, name := range variantNames(branches, refs, byValue, discriminator) {
+		if name == segments[0] {
+			return p.propertyAt(branches[i], segments[1:])
+		}
+	}
+
+	return nil
+}
+
+// deref follows $ref to the component it names, without normalising it.
+func (p *Prep) deref(schema map[string]any) map[string]any {
+	for range maxRefHops {
+		name, ok := componentName(stringOr(schema["$ref"]))
+		if !ok {
+			return schema
+		}
+
+		schema, _ = p.schemas[name].(map[string]any)
+	}
+
+	return nil
+}
+
+func anyMaps(value any) []map[string]any {
+	list, _ := value.([]any)
+	out := make([]map[string]any, 0, len(list))
+
+	for _, entry := range list {
+		if asMap, ok := entry.(map[string]any); ok {
+			out = append(out, asMap)
+		}
+	}
+
+	return out
+}
+
+func isSecretCompanion(name string) bool {
+	return strings.HasSuffix(name, writeOnlySuffix) || strings.HasSuffix(name, versionSuffix)
+}
+
+// isMarkedSecret reports whether a property already has its companions, which a
+// component reached twice — a variant's clone and its source — would otherwise be
+// given again.
+func isMarkedSecret(property map[string]any) bool {
+	description := stringOr(property["description"])
+
+	return strings.HasSuffix(description, SecretDescriptionSuffix) || strings.HasSuffix(description, RequiredSecretDescriptionSuffix)
 }
 
 func (p *Prep) markSecret(object, properties map[string]any, name string, property map[string]any) {

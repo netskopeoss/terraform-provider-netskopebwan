@@ -107,14 +107,15 @@ Two things the runtime cannot derive, and which have rules:
   for is named `*_raw` and gated behind `enable_raw_<feature>`. `tfgen registry`
   fails the build if a raw object is ungated or unsuffixed, so the plain name
   stays free for a typed replacement.
-- **Secrets.** A field the spec marks `writeOnly` is a secret; so is one named in
-  `x_terraform_secrets`, for the fields whose description only says "never
-  returned". Each is `Sensitive` and gains a write-only `<name>_wo`, which
+- **Secrets.** A field the spec marks `writeOnly` is a secret; so is an
+  attribute a resource lists in `x_terraform.secrets` by its Terraform path
+  (`config.aws.secret_access_key`), for the fields whose description only says
+  "never returned". Each is `Sensitive` and gains a write-only `<name>_wo`, which
   Terraform 1.11+ never stores, and a `<name>_wo_version` whose change resends
   it; examples show only that form. Responses refer to `<component>@read` copies
   without the secret, so no data source shows one. Nothing else spots a secret:
-  when a new field reads like one and the spec does not mark it, add it to the
-  list.
+  when a new field reads like one and the spec does not mark it, list it on its
+  resource.
 
 ## The one attribute that is not in the documentation
 
