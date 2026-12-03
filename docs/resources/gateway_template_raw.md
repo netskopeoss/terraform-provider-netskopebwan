@@ -26,28 +26,28 @@ resource "netskopebwan_gateway_template_raw" "example" {
 
 ### Required
 
-- `device_config_raw` (String) Raw JSON document, encoded as a string.
+- `device_config_raw` (String) Device configuration document that gateways assigned to this template inherit. Raw JSON document, encoded as a string.
 
 ### Optional
 
-- `labels` (List of String)
+- `labels` (List of String) Labels applied to the gateway template, for grouping and search.
 
 ### Read-Only
 
-- `created_at` (String)
-- `created_by` (Attributes) (see [below for nested schema](#nestedatt--created_by))
-- `id` (String) Gateway Template ID
-- `modified_at` (String)
-- `modified_by` (Attributes) (see [below for nested schema](#nestedatt--modified_by))
-- `name` (String)
+- `created_at` (String) Time when the object was created, in RFC 3339 format.
+- `created_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--created_by))
+- `id` (String) Unique identifier, assigned when the object is created.
+- `modified_at` (String) Time when the object was last changed, in RFC 3339 format.
+- `modified_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--modified_by))
+- `name` (String) Display name of the gateway template.
 
 <a id="nestedatt--created_by"></a>
 ### Nested Schema for `created_by`
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 
 <a id="nestedatt--modified_by"></a>
@@ -55,8 +55,8 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 ## Import
 

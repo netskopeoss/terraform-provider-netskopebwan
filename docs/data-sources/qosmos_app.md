@@ -20,7 +20,7 @@ data "netskopebwan_qosmos_app" "by_id" {
 
 # ...or by a filter, which has to match exactly one object.
 data "netskopebwan_qosmos_app" "by_filter" {
-  filter = "name eq \"example\""
+  filter = "name: example"
 }
 ```
 
@@ -29,20 +29,20 @@ data "netskopebwan_qosmos_app" "by_filter" {
 
 ### Optional
 
-- `filter` (String) Filter selecting the object to read, in the API's filter syntax, e.g. `name eq "corporate"`. It has to match exactly one object. Exactly one of `id` or `filter` is required.
+- `filter` (String) Filter selecting the object to read, in the API's filter syntax, e.g. `name: corporate`. It has to match exactly one object. Exactly one of `id` or `filter` is required.
 - `id` (String) Identifier of the object to read. Exactly one of `id` or `filter` is required.
 
 ### Read-Only
 
-- `category` (Attributes) (see [below for nested schema](#nestedatt--category))
-- `name` (String) Application name e.g. "Base virtual protocol"
-- `qosmos_id` (Number) Qosmos identifier e.g. 3
+- `category` (Attributes) A category that recognized applications are grouped into. (see [below for nested schema](#nestedatt--category))
+- `name` (String) Name of the application, for example `Base virtual protocol`.
+- `qosmos_id` (Number) Numeric identifier of the application, for example 3.
 
 <a id="nestedatt--category"></a>
 ### Nested Schema for `category`
 
 Read-Only:
 
-- `id` (String) Qosmos category id e.g. 24. This is the same as the qosmosAppId in string form
-- `name` (String) Qosmos category name e.g. "Standard"
-- `qosmos_id` (Number) Qosmos category id e.g. 24
+- `id` (String) Identifier of the category, which is `qosmos_id` in string form, for example `24`.
+- `name` (String) Name of the category, for example `Standard`.
+- `qosmos_id` (Number) Numeric identifier of the category, for example 24.

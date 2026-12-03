@@ -125,6 +125,9 @@ func (p *Prep) Drop(name string) {
 }
 
 func (p *Prep) Run() {
+	// Everything after this reads an operation's parameters where they are
+	// written, so the ones the spec shares through components come first.
+	p.inlineParameterRefs()
 	p.renameDashedPathParams()
 	p.dropProperties()
 	p.renameReservedProperties()
@@ -151,6 +154,70 @@ func (p *Prep) Run() {
 
 func (p *Prep) warnf(format string, args ...any) {
 	p.Warnings = append(p.Warnings, fmt.Sprintf(format, args...))
+}
+
+// inlineParameterRefs replaces each `$ref` to `#/components/parameters/...` in
+// an operation's (or a path's) parameters with a copy of the parameter it names.
+//
+// The spec declares the collection parameters — `filter`, `sort`, `first`,
+// `after` — once, as components, and every list endpoint refers to them. Prep
+// and the registry look a parameter up by its `in` and `name`, which a reference
+// does not carry: left as references, a filterable collection reads as one that
+// takes no filter, so data sources lose `filter`, the cursor parameters prep
+// drops survive, and list resources cannot narrow what they list. Each operation
+// gets its own copy, because later steps rename and remove parameters in place.
+func (p *Prep) inlineParameterRefs() {
+	paths, ok := p.doc["paths"].(map[string]any)
+	if !ok {
+		return
+	}
+
+	components, _ := nestedMap(p.doc, "components", "parameters")
+
+	for _, path := range slices.Sorted(maps.Keys(paths)) {
+		item, ok := paths[path].(map[string]any)
+		if !ok {
+			continue
+		}
+
+		p.inlineParameters(item, components, path)
+
+		for _, method := range slices.Sorted(maps.Keys(item)) {
+			if operation, ok := item[method].(map[string]any); ok {
+				p.inlineParameters(operation, components, method+" "+path)
+			}
+		}
+	}
+}
+
+func (p *Prep) inlineParameters(holder, components map[string]any, loc string) {
+	parameters, ok := holder["parameters"].([]any)
+	if !ok {
+		return
+	}
+
+	for i, parameter := range parameters {
+		asMap, ok := parameter.(map[string]any)
+		if !ok {
+			continue
+		}
+
+		ref, ok := asMap["$ref"].(string)
+		if !ok {
+			continue
+		}
+
+		name, found := strings.CutPrefix(ref, "#/components/parameters/")
+		target, resolved := components[name].(map[string]any)
+
+		if !found || !resolved {
+			p.warnf("%s: unresolved parameter $ref %q, left as-is", loc, ref)
+
+			continue
+		}
+
+		parameters[i] = deepCopy(target)
+	}
 }
 
 // renameDashedPathParams rewrites `{group-id}` to `{group_id}` in path

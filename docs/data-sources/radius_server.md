@@ -20,7 +20,7 @@ data "netskopebwan_radius_server" "by_id" {
 
 # ...or by a filter, which has to match exactly one object.
 data "netskopebwan_radius_server" "by_filter" {
-  filter = "name eq \"example\""
+  filter = "name: example"
 }
 ```
 
@@ -29,29 +29,29 @@ data "netskopebwan_radius_server" "by_filter" {
 
 ### Optional
 
-- `filter` (String) Filter selecting the object to read, in the API's filter syntax, e.g. `name eq "corporate"`. It has to match exactly one object. Exactly one of `id` or `filter` is required.
+- `filter` (String) Filter selecting the object to read, in the API's filter syntax, e.g. `name: corporate`. It has to match exactly one object. Exactly one of `id` or `filter` is required.
 - `id` (String) Identifier of the object to read. Exactly one of `id` or `filter` is required.
 
 ### Read-Only
 
-- `attributes` (Attributes List) (see [below for nested schema](#nestedatt--attributes))
-- `created_at` (String)
-- `created_by` (Attributes) (see [below for nested schema](#nestedatt--created_by))
-- `ip` (String)
+- `attributes` (Attributes List) Attributes sent with every authentication request. (see [below for nested schema](#nestedatt--attributes))
+- `created_at` (String) Time when the object was created, in RFC 3339 format.
+- `created_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--created_by))
+- `ip` (String) IP address of the RADIUS server.
 - `ip_bind_disabled` (Boolean)
-- `modified_at` (String)
-- `modified_by` (Attributes) (see [below for nested schema](#nestedatt--modified_by))
-- `name` (String)
-- `port` (Number)
+- `modified_at` (String) Time when the object was last changed, in RFC 3339 format.
+- `modified_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--modified_by))
+- `name` (String) Display name of the RADIUS server.
+- `port` (Number) UDP port that the RADIUS server listens on.
 
 <a id="nestedatt--attributes"></a>
 ### Nested Schema for `attributes`
 
 Read-Only:
 
-- `name` (String)
-- `type` (Number)
-- `value` (String)
+- `name` (String) Name of the attribute.
+- `type` (Number) RADIUS attribute number.
+- `value` (String) Value sent for the attribute.
 
 
 <a id="nestedatt--created_by"></a>
@@ -59,8 +59,8 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 
 <a id="nestedatt--modified_by"></a>
@@ -68,5 +68,5 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.

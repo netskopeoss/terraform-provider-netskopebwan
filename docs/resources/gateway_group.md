@@ -24,34 +24,34 @@ resource "netskopebwan_gateway_group" "example" {
 
 ### Required
 
-- `name` (String)
-- `type` (String) Must be one of: `hub`, `spoke`.
+- `name` (String) Display name of the gateway group.
+- `type` (String) Whether the gateways in the group act as hubs or as spokes. Must be one of: `hub`, `spoke`.
 
 ### Optional
 
-- `description` (String)
-- `gateways` (Attributes List) (see [below for nested schema](#nestedatt--gateways))
-- `geo_ip_enabled` (Boolean)
+- `description` (String) Free-form description of the gateway group.
+- `gateways` (Attributes List) Gateways that belong to the group. (see [below for nested schema](#nestedatt--gateways))
+- `geo_ip_enabled` (Boolean) Whether members are selected by geographic proximity.
 
 ### Read-Only
 
-- `created_at` (String)
-- `created_by` (Attributes) (see [below for nested schema](#nestedatt--created_by))
-- `id` (String) Gateway Group ID
-- `modified_at` (String)
-- `modified_by` (Attributes) (see [below for nested schema](#nestedatt--modified_by))
+- `created_at` (String) Time when the object was created, in RFC 3339 format.
+- `created_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--created_by))
+- `id` (String) Unique identifier, assigned when the object is created.
+- `modified_at` (String) Time when the object was last changed, in RFC 3339 format.
+- `modified_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--modified_by))
 
 <a id="nestedatt--gateways"></a>
 ### Nested Schema for `gateways`
 
 Required:
 
-- `id` (String)
+- `id` (String) Identifier of the gateway.
 
 Optional:
 
 - `hub_set` (Number)
-- `is_standby` (Boolean)
+- `is_standby` (Boolean) Whether the gateway stands by rather than carrying traffic while the active members are up.
 
 
 <a id="nestedatt--created_by"></a>
@@ -59,8 +59,8 @@ Optional:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 
 <a id="nestedatt--modified_by"></a>
@@ -68,8 +68,8 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 ## Import
 

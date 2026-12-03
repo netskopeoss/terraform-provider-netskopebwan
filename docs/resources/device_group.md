@@ -26,35 +26,35 @@ resource "netskopebwan_device_group" "example" {
 
 ### Required
 
-- `address` (String) Address of the device group
-- `address_type` (String) Type of the Address Object Must be one of: `ipv4`, `ipv6`, `mac`.
-- `group_name` (String) Name of the device group
-- `segment_id` (Number) Segment id for this address
+- `address` (String) Address to add to the group.
+- `address_type` (String) Form of the address. Must be one of: `ipv4`, `ipv6`, `mac`.
+- `group_name` (String) Name of the device group.
+- `segment_id` (Number) Identifier of the segment that this address belongs to.
 
 ### Optional
 
-- `description` (String) Description of the device group
-- `metadata_tags` (List of String) Optional metadata tags to classify the address group
-- `serial_no` (String) Appliance Serial Number for this device either siteId or serialNo must be present
-- `site_id` (String) Site id for this address or empty string/not present for global
+- `description` (String) Free-form description of the device group.
+- `metadata_tags` (List of String) Tags used to classify the group.
+- `serial_no` (String) Serial number of the appliance. Supply either this field or `site_id`.
+- `site_id` (String) Identifier of the site that this address applies to. Leave it out to apply the address across every site.
 
 ### Read-Only
 
-- `created_at` (String)
-- `created_by` (Attributes) (see [below for nested schema](#nestedatt--created_by))
-- `id` (String) Device Group ID
-- `modified_at` (String)
-- `modified_by` (Attributes) (see [below for nested schema](#nestedatt--modified_by))
-- `name` (String) Display name of the Device Group
-- `usage_type` (String) Usage type of the Address Group Must be one of: `device`, `static`.
+- `created_at` (String) Time when the object was created, in RFC 3339 format.
+- `created_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--created_by))
+- `id` (String) Unique identifier, assigned when the object is created.
+- `modified_at` (String) Time when the object was last changed, in RFC 3339 format.
+- `modified_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--modified_by))
+- `name` (String) Display name of the device group.
+- `usage_type` (String) Whether the group holds device addresses or static addresses. Must be one of: `device`, `static`.
 
 <a id="nestedatt--created_by"></a>
 ### Nested Schema for `created_by`
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 
 <a id="nestedatt--modified_by"></a>
@@ -62,8 +62,8 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 ## Import
 

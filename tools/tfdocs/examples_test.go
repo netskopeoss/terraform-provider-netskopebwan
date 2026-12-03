@@ -132,7 +132,7 @@ func TestDataSourceExampleShowsEveryWayToAddressTheObject(t *testing.T) {
 	require.Contains(t, single, `data "netskopebwan_thing" "by_id" {`)
 	require.Contains(t, single, `id = "`+idExample+`"`)
 	require.Contains(t, single, `data "netskopebwan_thing" "by_filter" {`)
-	require.Contains(t, single, `filter = "name eq \"example\""`)
+	require.Contains(t, single, `filter = "name: example"`)
 
 	collection := dataSourceExample(ctx, "netskopebwan_things", genresource.DataSourceDefinition{}, map[string]exampleAttribute{
 		"filter": {name: "filter", attribute: dschema.StringAttribute{Optional: true}},

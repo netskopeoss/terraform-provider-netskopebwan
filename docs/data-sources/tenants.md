@@ -16,7 +16,7 @@ description: |-
 # Every page is walked, so data holds the whole collection and total_count is
 # what the API reports for it. A filter narrows the list; sort orders it.
 data "netskopebwan_tenants" "example" {
-  filter = "name eq \"example\""
+  filter = "name: example"
 }
 ```
 
@@ -25,41 +25,41 @@ data "netskopebwan_tenants" "example" {
 
 ### Optional
 
-- `filter` (String)
-- `sort` (List of String)
+- `filter` (String) Expression limiting which records are returned, for example `name: gw-1 AND enabled: true`. Terms can be combined with AND and OR, and compared with operators such as `>=` and `<=`.
+- `sort` (List of String) Field names to sort the results by, applied in the order given. Results are sorted in ascending order.
 
 ### Read-Only
 
 - `data` (Attributes List) (see [below for nested schema](#nestedatt--data))
-- `total_count` (Number) Number of objects the API reports for this collection.
+- `total_count` (Number) Total number of records that match the query.
 
 <a id="nestedatt--data"></a>
 ### Nested Schema for `data`
 
 Read-Only:
 
-- `created_at` (String)
-- `created_by` (Attributes) (see [below for nested schema](#nestedatt--data--created_by))
-- `description` (String)
-- `domains` (List of String)
-- `enabled` (Boolean)
-- `id` (String)
-- `labels` (List of String)
-- `modified_at` (String)
-- `modified_by` (Attributes) (see [below for nested schema](#nestedatt--data--modified_by))
-- `name` (String)
-- `parent_id` (String)
-- `perma_url` (String)
-- `public_url` (String)
-- `skope_url` (String)
+- `created_at` (String) Time when the object was created, in RFC 3339 format.
+- `created_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--data--created_by))
+- `description` (String) Free-form description of the tenant.
+- `domains` (List of String) Domains that the tenant is reachable on. The first one is used to build `public_url`.
+- `enabled` (Boolean) Whether the tenant is enabled. A disabled tenant cannot be used.
+- `id` (String) Unique identifier, assigned when the object is created.
+- `labels` (List of String) Labels applied to the tenant, for grouping and search.
+- `modified_at` (String) Time when the object was last changed, in RFC 3339 format.
+- `modified_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--data--modified_by))
+- `name` (String) Display name of the tenant.
+- `parent_id` (String) Identifier of the tenant that this one belongs to.
+- `perma_url` (String) Permanent URL of the tenant, built from its identifier. It does not change when the domains change.
+- `public_url` (String) URL of the tenant, built from its first domain. Falls back to `perma_url` when no domain is set.
+- `skope_url` (String) URL of the Netskope tenant taken from the default Netskope cloud account, when one is configured.
 
 <a id="nestedatt--data--created_by"></a>
 ### Nested Schema for `data.created_by`
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 
 <a id="nestedatt--data--modified_by"></a>
@@ -67,5 +67,5 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.

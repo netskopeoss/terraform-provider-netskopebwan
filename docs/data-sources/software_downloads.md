@@ -16,7 +16,7 @@ description: |-
 # Every page is walked, so data holds the whole collection and total_count is
 # what the API reports for it. A filter narrows the list; sort orders it.
 data "netskopebwan_software_downloads" "example" {
-  filter = "name eq \"example\""
+  filter = "name: example"
 }
 ```
 
@@ -25,25 +25,25 @@ data "netskopebwan_software_downloads" "example" {
 
 ### Optional
 
-- `filter` (String)
-- `sort` (List of String)
+- `filter` (String) Expression limiting which records are returned, for example `name: gw-1 AND enabled: true`. Terms can be combined with AND and OR, and compared with operators such as `>=` and `<=`.
+- `sort` (List of String) Field names to sort the results by, applied in the order given. Results are sorted in ascending order.
 
 ### Read-Only
 
 - `data` (Attributes List) (see [below for nested schema](#nestedatt--data))
-- `total_count` (Number) Number of objects the API reports for this collection.
+- `total_count` (Number) Total number of records that match the query.
 
 <a id="nestedatt--data"></a>
 ### Nested Schema for `data`
 
 Read-Only:
 
-- `beta` (Boolean)
-- `description` (String)
-- `id` (String)
-- `name` (String)
-- `prod` (Boolean)
-- `rank` (Number)
-- `recommended` (Boolean)
-- `url` (String)
-- `version` (String)
+- `beta` (Boolean) Whether the package is a beta release.
+- `description` (String) Free-form description of the package.
+- `id` (String) Unique identifier, assigned when the object is created.
+- `name` (String) Display name of the package.
+- `prod` (Boolean) Whether the package is also published for production use.
+- `rank` (Number) Position of the package in the published manifest.
+- `recommended` (Boolean) Whether the package is the recommended one.
+- `url` (String) URL to download the package from.
+- `version` (String) Version of the package.

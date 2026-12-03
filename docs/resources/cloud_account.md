@@ -30,36 +30,36 @@ resource "netskopebwan_cloud_account" "example" {
 
 ### Required
 
-- `cloud_provider` (String) Must be one of: `aws`, `azure`, `device_security`, `gcp`, `netskope`.
-- `config` (Attributes) (see [below for nested schema](#nestedatt--config))
-- `name` (String)
+- `cloud_provider` (String) The provider that a cloud account belongs to. Must be one of: `aws`, `azure`, `device_security`, `gcp`, `netskope`.
+- `config` (Attributes) Credentials for the chosen provider. (see [below for nested schema](#nestedatt--config))
+- `name` (String) Display name of the cloud account.
 
 ### Read-Only
 
-- `created_at` (String)
-- `created_by` (Attributes) (see [below for nested schema](#nestedatt--created_by))
-- `id` (String) Cloud Account ID
-- `modified_at` (String)
-- `modified_by` (Attributes) (see [below for nested schema](#nestedatt--modified_by))
+- `created_at` (String) Time when the object was created, in RFC 3339 format.
+- `created_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--created_by))
+- `id` (String) Unique identifier, assigned when the object is created.
+- `modified_at` (String) Time when the object was last changed, in RFC 3339 format.
+- `modified_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--modified_by))
 
 <a id="nestedatt--config"></a>
 ### Nested Schema for `config`
 
 Optional:
 
-- `aws` (Attributes) One of several forms of its parent; set exactly one of them. (see [below for nested schema](#nestedatt--config--aws))
-- `azure` (Attributes) One of several forms of its parent; set exactly one of them. (see [below for nested schema](#nestedatt--config--azure))
-- `device_security` (Attributes) One of several forms of its parent; set exactly one of them. (see [below for nested schema](#nestedatt--config--device_security))
-- `gcp` (Attributes) One of several forms of its parent; set exactly one of them. (see [below for nested schema](#nestedatt--config--gcp))
-- `netskope` (Attributes) One of several forms of its parent; set exactly one of them. (see [below for nested schema](#nestedatt--config--netskope))
+- `aws` (Attributes) Amazon Web Services credentials, given as an access key ID and secret access key. One of several forms of its parent; set exactly one of them. (see [below for nested schema](#nestedatt--config--aws))
+- `azure` (Attributes) Microsoft Azure credentials, given as a directory tenant, subscription, client ID and client secret. One of several forms of its parent; set exactly one of them. (see [below for nested schema](#nestedatt--config--azure))
+- `device_security` (Attributes) Device security service settings, given as a URL, client ID, secret key and contact address. One of several forms of its parent; set exactly one of them. (see [below for nested schema](#nestedatt--config--device_security))
+- `gcp` (Attributes) Google Cloud credentials, given as a service account key document. One of several forms of its parent; set exactly one of them. (see [below for nested schema](#nestedatt--config--gcp))
+- `netskope` (Attributes) Netskope tenant settings for the account, given as a tenant URL and API tokens. One of several forms of its parent; set exactly one of them. (see [below for nested schema](#nestedatt--config--netskope))
 
 <a id="nestedatt--config--aws"></a>
 ### Nested Schema for `config.aws`
 
 Optional:
 
-- `key_id` (String)
-- `secret_access_key` (String)
+- `key_id` (String) Access key ID.
+- `secret_access_key` (String) Secret access key. It is never returned.
 
 
 <a id="nestedatt--config--azure"></a>
@@ -67,10 +67,10 @@ Optional:
 
 Optional:
 
-- `azure_tenant_id` (String)
-- `client_id` (String)
-- `client_secret` (String)
-- `subscription_id` (String)
+- `azure_tenant_id` (String) Azure directory tenant identifier.
+- `client_id` (String) Application client identifier.
+- `client_secret` (String) Application client secret. It is never returned.
+- `subscription_id` (String) Azure subscription identifier.
 
 
 <a id="nestedatt--config--device_security"></a>
@@ -78,11 +78,11 @@ Optional:
 
 Optional:
 
-- `api_url` (String)
-- `client_id` (String)
-- `email` (String)
-- `secret_key` (String)
-- `url` (String)
+- `api_url` (String) URL of the service API, when it differs from `url`.
+- `client_id` (String) Client identifier issued by the service.
+- `email` (String) Contact address registered with the service.
+- `secret_key` (String) Secret key issued by the service. It is never returned.
+- `url` (String) URL of the device security service.
 
 
 <a id="nestedatt--config--gcp"></a>
@@ -90,7 +90,7 @@ Optional:
 
 Optional:
 
-- `creds` (String) Raw JSON document, encoded as a string.
+- `creds` (String) Service account key document for the Google Cloud account. It is never returned. Raw JSON document, encoded as a string.
 
 Read-Only:
 
@@ -102,9 +102,9 @@ Read-Only:
 
 Optional:
 
-- `api_token` (String)
-- `bootstrap_api_token` (String)
-- `url` (String)
+- `api_token` (String) API token for the Netskope tenant. It is never returned.
+- `bootstrap_api_token` (String) API token used to bootstrap the Netskope tenant. It is never returned.
+- `url` (String) URL of the Netskope tenant.
 
 
 
@@ -113,8 +113,8 @@ Optional:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 
 <a id="nestedatt--modified_by"></a>
@@ -122,8 +122,8 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 ## Import
 

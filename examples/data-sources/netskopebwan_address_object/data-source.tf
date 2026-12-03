@@ -7,6 +7,6 @@ data "netskopebwan_address_object" "by_id" {
 
 # ...or by a filter, which has to match exactly one object.
 data "netskopebwan_address_object" "by_filter" {
-  filter   = "name eq \"example\""
+  filter   = "name: example"
   group_id = "6501f0c2e4b0a1b2c3d4e5f6"
 }

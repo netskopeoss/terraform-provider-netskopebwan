@@ -16,7 +16,7 @@ description: |-
 # Every page is walked, so data holds the whole collection and total_count is
 # what the API reports for it. A filter narrows the list; sort orders it.
 data "netskopebwan_custom_apps" "example" {
-  filter = "name eq \"example\""
+  filter = "name: example"
 }
 ```
 
@@ -25,32 +25,32 @@ data "netskopebwan_custom_apps" "example" {
 
 ### Optional
 
-- `filter` (String)
-- `sort` (List of String)
+- `filter` (String) Expression limiting which records are returned, for example `name: gw-1 AND enabled: true`. Terms can be combined with AND and OR, and compared with operators such as `>=` and `<=`.
+- `sort` (List of String) Field names to sort the results by, applied in the order given. Results are sorted in ascending order.
 
 ### Read-Only
 
 - `data` (Attributes List) (see [below for nested schema](#nestedatt--data))
-- `total_count` (Number) Number of objects the API reports for this collection.
+- `total_count` (Number) Total number of records that match the query.
 
 <a id="nestedatt--data"></a>
 ### Nested Schema for `data`
 
 Read-Only:
 
-- `category_id` (Number)
-- `created_at` (String)
-- `created_by` (Attributes) (see [below for nested schema](#nestedatt--data--created_by))
-- `definitions` (Attributes List) (see [below for nested schema](#nestedatt--data--definitions))
-- `description` (String)
-- `enabled` (Boolean)
-- `icon_url` (String)
-- `id` (String)
-- `modified_at` (String)
-- `modified_by` (Attributes) (see [below for nested schema](#nestedatt--data--modified_by))
-- `name` (String)
+- `category_id` (Number) Category that the application is reported under.
+- `created_at` (String) Time when the object was created, in RFC 3339 format.
+- `created_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--data--created_by))
+- `definitions` (Attributes List) Traffic definitions for the application. (see [below for nested schema](#nestedatt--data--definitions))
+- `description` (String) Free-form description of the application.
+- `enabled` (Boolean) Whether the application is matched in traffic.
+- `icon_url` (String) URL of the icon shown for the application.
+- `id` (String) Unique identifier, assigned when the object is created.
+- `modified_at` (String) Time when the object was last changed, in RFC 3339 format.
+- `modified_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--data--modified_by))
+- `name` (String) Display name of the application.
 - `native` (Boolean)
-- `sites` (Attributes List) (see [below for nested schema](#nestedatt--data--sites))
+- `sites` (Attributes List) Gateways that the application is published to. (see [below for nested schema](#nestedatt--data--sites))
 - `type` (String)
 - `type_id` (Number)
 - `vid` (Number)
@@ -60,8 +60,8 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 
 <a id="nestedatt--data--definitions"></a>
@@ -69,19 +69,19 @@ Read-Only:
 
 Read-Only:
 
-- `address_group_ids` (List of String)
-- `hosts` (List of String)
-- `port_range` (Attributes List) (see [below for nested schema](#nestedatt--data--definitions--port_range))
-- `protocol` (String) Must be one of: `icmp`, `ipv4`, `tcp`, `udp`.
-- `web_access` (Boolean)
+- `address_group_ids` (List of String) Identifiers of the address groups that the definition matches.
+- `hosts` (List of String) Hosts that the definition matches.
+- `port_range` (Attributes List) Port ranges that the definition matches. (see [below for nested schema](#nestedatt--data--definitions--port_range))
+- `protocol` (String) The IP protocol that a custom application definition matches. Must be one of: `icmp`, `ipv4`, `tcp`, `udp`.
+- `web_access` (Boolean) Whether the definition matches web traffic.
 
 <a id="nestedatt--data--definitions--port_range"></a>
 ### Nested Schema for `data.definitions.port_range`
 
 Read-Only:
 
-- `end` (Number)
-- `start` (Number)
+- `end` (Number) Last port in the range.
+- `start` (Number) First port in the range.
 
 
 
@@ -90,8 +90,8 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 
 <a id="nestedatt--data--sites"></a>
@@ -99,5 +99,5 @@ Read-Only:
 
 Read-Only:
 
-- `overlay_ip` (String)
-- `site_id` (String)
+- `overlay_ip` (String) Address that the application is reachable on from the overlay network.
+- `site_id` (String) Identifier of the gateway.

@@ -2,5 +2,5 @@
 # Every page is walked, so data holds the whole collection and total_count is
 # what the API reports for it. A filter narrows the list; sort orders it.
 data "netskopebwan_cloud_accounts" "example" {
-  filter = "name eq \"example\""
+  filter = "name: example"
 }

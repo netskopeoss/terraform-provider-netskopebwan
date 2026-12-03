@@ -21,7 +21,7 @@ data "netskopebwan_address_object" "by_id" {
 
 # ...or by a filter, which has to match exactly one object.
 data "netskopebwan_address_object" "by_filter" {
-  filter   = "name eq \"example\""
+  filter   = "name: example"
   group_id = "6501f0c2e4b0a1b2c3d4e5f6"
 }
 ```
@@ -31,34 +31,34 @@ data "netskopebwan_address_object" "by_filter" {
 
 ### Required
 
-- `group_id` (String) Address Group ID
+- `group_id` (String) Unique identifier of the address group.
 
 ### Optional
 
-- `filter` (String) Filter selecting the object to read, in the API's filter syntax, e.g. `name eq "corporate"`. It has to match exactly one object. Exactly one of `id` or `filter` is required.
+- `filter` (String) Filter selecting the object to read, in the API's filter syntax, e.g. `name: corporate`. It has to match exactly one object. Exactly one of `id` or `filter` is required.
 - `id` (String) Identifier of the object to read. Exactly one of `id` or `filter` is required.
 
 ### Read-Only
 
-- `address` (String) Address of the Address Object
-- `created_at` (String)
-- `created_by` (Attributes) (see [below for nested schema](#nestedatt--created_by))
-- `group_ids` (List of String) GroupIds associated with the Address Object
-- `modified_at` (String)
-- `modified_by` (Attributes) (see [below for nested schema](#nestedatt--modified_by))
-- `name` (String) Display name of the Address Object
-- `segment_id` (Number) SegmentId of the Address Object
-- `site_id` (String) SiteId of the Address Object
-- `tags` (List of String) Tags associated with the Address Object
-- `type` (String) Type of the Address Object Must be one of: `ipv4`, `ipv6`, `mac`.
+- `address` (String) Address that this object matches, in the form given by `type`.
+- `created_at` (String) Time when the object was created, in RFC 3339 format.
+- `created_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--created_by))
+- `group_ids` (List of String) Identifiers of the address groups that this object belongs to.
+- `modified_at` (String) Time when the object was last changed, in RFC 3339 format.
+- `modified_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--modified_by))
+- `name` (String) Display name of the address object.
+- `segment_id` (Number) Identifier of the segment that this object belongs to.
+- `site_id` (String) Identifier of the site that this object applies to.
+- `tags` (List of String) Tags applied to the address object.
+- `type` (String) Form of the address. Must be one of: `ipv4`, `ipv6`, `mac`.
 
 <a id="nestedatt--created_by"></a>
 ### Nested Schema for `created_by`
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 
 <a id="nestedatt--modified_by"></a>
@@ -66,5 +66,5 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.

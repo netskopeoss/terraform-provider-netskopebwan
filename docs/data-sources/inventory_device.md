@@ -20,7 +20,7 @@ data "netskopebwan_inventory_device" "by_id" {
 
 # ...or by a filter, which has to match exactly one object.
 data "netskopebwan_inventory_device" "by_filter" {
-  filter = "name eq \"example\""
+  filter = "name: example"
 }
 ```
 
@@ -29,14 +29,14 @@ data "netskopebwan_inventory_device" "by_filter" {
 
 ### Optional
 
-- `filter` (String) Filter selecting the object to read, in the API's filter syntax, e.g. `name eq "corporate"`. It has to match exactly one object. Exactly one of `id` or `filter` is required.
+- `filter` (String) Filter selecting the object to read, in the API's filter syntax, e.g. `name: corporate`. It has to match exactly one object. Exactly one of `id` or `filter` is required.
 - `id` (String) Identifier of the object to read. Exactly one of `id` or `filter` is required.
 
 ### Read-Only
 
-- `claimed` (Boolean)
-- `hw_model` (String)
-- `mac_address` (String)
-- `pub_key` (String)
-- `serial_number` (String)
-- `site_id` (String)
+- `claimed` (Boolean) Whether a site has claimed the appliance.
+- `hw_model` (String) Hardware model of the appliance.
+- `mac_address` (String) MAC address of the appliance.
+- `pub_key` (String) Public key that the appliance presents when it activates.
+- `serial_number` (String) Serial number of the appliance.
+- `site_id` (String) Identifier of the site that claimed the appliance.

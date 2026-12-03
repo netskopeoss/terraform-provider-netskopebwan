@@ -24,31 +24,31 @@ resource "netskopebwan_snmp_user" "example" {
 
 ### Required
 
-- `name` (String) SNMPv3 USM username, unique per tenant
-- `security_level` (String) USM security level determining which credentials apply Must be one of: `auth_no_priv`, `auth_priv`, `no_auth_no_priv`.
+- `name` (String) SNMPv3 user name.
+- `security_level` (String) Security level that determines which credentials apply. Must be one of: `auth_no_priv`, `auth_priv`, `no_auth_no_priv`.
 
 ### Optional
 
-- `auth_passphrase` (String)
-- `auth_protocol` (String) Authentication (HMAC) protocol Must be one of: `sha1`, `sha224`, `sha256`, `sha384`, `sha512`.
-- `privacy_key` (String)
-- `privacy_protocol` (String) Privacy (encryption) protocol Must be one of: `aes128`, `aes256`.
+- `auth_passphrase` (String) Passphrase used for authentication. It is never returned.
+- `auth_protocol` (String) HMAC algorithm used to authenticate requests. Must be one of: `sha1`, `sha224`, `sha256`, `sha384`, `sha512`.
+- `privacy_key` (String) Key used for encryption. It is never returned.
+- `privacy_protocol` (String) Algorithm used to encrypt requests. Must be one of: `aes128`, `aes256`.
 
 ### Read-Only
 
-- `created_at` (String)
-- `created_by` (Attributes) (see [below for nested schema](#nestedatt--created_by))
-- `id` (String) SNMP User ID
-- `modified_at` (String)
-- `modified_by` (Attributes) (see [below for nested schema](#nestedatt--modified_by))
+- `created_at` (String) Time when the object was created, in RFC 3339 format.
+- `created_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--created_by))
+- `id` (String) Unique identifier, assigned when the object is created.
+- `modified_at` (String) Time when the object was last changed, in RFC 3339 format.
+- `modified_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--modified_by))
 
 <a id="nestedatt--created_by"></a>
 ### Nested Schema for `created_by`
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 
 <a id="nestedatt--modified_by"></a>
@@ -56,8 +56,8 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 ## Import
 

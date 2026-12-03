@@ -20,7 +20,7 @@ data "netskopebwan_app_category" "by_id" {
 
 # ...or by a filter, which has to match exactly one object.
 data "netskopebwan_app_category" "by_filter" {
-  filter = "name eq \"example\""
+  filter = "name: example"
 }
 ```
 
@@ -29,10 +29,10 @@ data "netskopebwan_app_category" "by_filter" {
 
 ### Optional
 
-- `filter` (String) Filter selecting the object to read, in the API's filter syntax, e.g. `name eq "corporate"`. It has to match exactly one object. Exactly one of `id` or `filter` is required.
+- `filter` (String) Filter selecting the object to read, in the API's filter syntax, e.g. `name: corporate`. It has to match exactly one object. Exactly one of `id` or `filter` is required.
 - `id` (String) Identifier of the object to read. Exactly one of `id` or `filter` is required.
 
 ### Read-Only
 
-- `name` (String) Qosmos category name e.g. "Standard"
-- `qosmos_id` (Number) Qosmos category id e.g. 24
+- `name` (String) Name of the category, for example `Standard`.
+- `qosmos_id` (Number) Numeric identifier of the category, for example 24.

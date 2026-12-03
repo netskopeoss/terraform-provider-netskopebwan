@@ -26,32 +26,32 @@ resource "netskopebwan_gateway_raw" "example" {
 
 ### Required
 
-- `device_config_raw` (String) Raw JSON document, encoded as a string.
+- `device_config_raw` (String) Full device configuration document for the gateway. Raw JSON document, encoded as a string.
 
 ### Optional
 
-- `config_updates_enabled` (Boolean)
-- `labels` (List of String)
+- `config_updates_enabled` (Boolean) Whether the gateway pulls configuration updates.
+- `labels` (List of String) Labels applied to the gateway, for grouping and search.
 
 ### Read-Only
 
-- `created_at` (String)
-- `created_by` (Attributes) (see [below for nested schema](#nestedatt--created_by))
-- `id` (String) Gateway ID
-- `is_activated` (Boolean)
-- `managed` (Boolean)
-- `modified_at` (String)
-- `modified_by` (Attributes) (see [below for nested schema](#nestedatt--modified_by))
-- `name` (String)
-- `overlay_id` (Number)
+- `created_at` (String) Time when the object was created, in RFC 3339 format.
+- `created_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--created_by))
+- `id` (String) Unique identifier, assigned when the object is created.
+- `is_activated` (Boolean) Whether the gateway has completed activation.
+- `managed` (Boolean) Whether the gateway is one that Netskope operates rather than the tenant.
+- `modified_at` (String) Time when the object was last changed, in RFC 3339 format.
+- `modified_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--modified_by))
+- `name` (String) Display name of the gateway.
+- `overlay_id` (Number) Identifier of the gateway on the overlay network.
 
 <a id="nestedatt--created_by"></a>
 ### Nested Schema for `created_by`
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 
 <a id="nestedatt--modified_by"></a>
@@ -59,8 +59,8 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 ## Import
 

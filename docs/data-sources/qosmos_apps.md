@@ -16,7 +16,7 @@ description: |-
 # Every page is walked, so data holds the whole collection and total_count is
 # what the API reports for it. A filter narrows the list; sort orders it.
 data "netskopebwan_qosmos_apps" "example" {
-  filter = "name eq \"example\""
+  filter = "name: example"
 }
 ```
 
@@ -25,29 +25,29 @@ data "netskopebwan_qosmos_apps" "example" {
 
 ### Optional
 
-- `filter` (String)
-- `sort` (List of String)
+- `filter` (String) Expression limiting which records are returned, for example `name: gw-1 AND enabled: true`. Terms can be combined with AND and OR, and compared with operators such as `>=` and `<=`.
+- `sort` (List of String) Field names to sort the results by, applied in the order given. Results are sorted in ascending order.
 
 ### Read-Only
 
 - `data` (Attributes List) (see [below for nested schema](#nestedatt--data))
-- `total_count` (Number) Number of objects the API reports for this collection.
+- `total_count` (Number) Total number of records that match the query.
 
 <a id="nestedatt--data"></a>
 ### Nested Schema for `data`
 
 Read-Only:
 
-- `category` (Attributes) (see [below for nested schema](#nestedatt--data--category))
-- `id` (String) Qosmos identifier e.g. 3. This is the same as the qosmosAppId in string form
-- `name` (String) Application name e.g. "Base virtual protocol"
-- `qosmos_id` (Number) Qosmos identifier e.g. 3
+- `category` (Attributes) A category that recognized applications are grouped into. (see [below for nested schema](#nestedatt--data--category))
+- `id` (String) Identifier of the application, which is `qosmos_id` in string form, for example `3`.
+- `name` (String) Name of the application, for example `Base virtual protocol`.
+- `qosmos_id` (Number) Numeric identifier of the application, for example 3.
 
 <a id="nestedatt--data--category"></a>
 ### Nested Schema for `data.category`
 
 Read-Only:
 
-- `id` (String) Qosmos category id e.g. 24. This is the same as the qosmosAppId in string form
-- `name` (String) Qosmos category name e.g. "Standard"
-- `qosmos_id` (Number) Qosmos category id e.g. 24
+- `id` (String) Identifier of the category, which is `qosmos_id` in string form, for example `24`.
+- `name` (String) Name of the category, for example `Standard`.
+- `qosmos_id` (Number) Numeric identifier of the category, for example 24.

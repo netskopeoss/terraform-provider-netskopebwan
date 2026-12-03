@@ -35,7 +35,7 @@ func TestSearchableDataSourceAcceptsEitherIDOrFilter(t *testing.T) {
 	filter, ok := schema.Attributes["filter"].(dschema.StringAttribute)
 	require.True(t, ok)
 	require.True(t, filter.IsOptional())
-	require.Contains(t, filter.GetDescription(), `name eq "corporate"`)
+	require.Contains(t, filter.GetDescription(), "`name: corporate`")
 }
 
 func TestDataSourceWithoutASearchableCollectionStillRequiresTheID(t *testing.T) {

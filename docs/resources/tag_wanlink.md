@@ -24,30 +24,30 @@ resource "netskopebwan_tag_wanlink" "example" {
 
 ### Required
 
-- `frequency` (Number) WAN link frequency in milliseconds
-- `name` (String)
+- `frequency` (Number) How often the WAN link is probed, in milliseconds.
+- `name` (String) Display name of the tag.
 
 ### Optional
 
-- `description` (String)
-- `enabled` (Boolean)
+- `description` (String) Free-form description of the tag.
+- `enabled` (Boolean) Whether the tag is in use.
 
 ### Read-Only
 
-- `created_at` (String)
-- `created_by` (Attributes) (see [below for nested schema](#nestedatt--created_by))
-- `id` (String) Tag ID
-- `modified_at` (String)
-- `modified_by` (Attributes) (see [below for nested schema](#nestedatt--modified_by))
-- `system` (Boolean)
+- `created_at` (String) Time when the object was created, in RFC 3339 format.
+- `created_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--created_by))
+- `id` (String) Unique identifier, assigned when the object is created.
+- `modified_at` (String) Time when the object was last changed, in RFC 3339 format.
+- `modified_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--modified_by))
+- `system` (Boolean) Whether the tag was created by the system rather than by a user.
 
 <a id="nestedatt--created_by"></a>
 ### Nested Schema for `created_by`
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 
 <a id="nestedatt--modified_by"></a>
@@ -55,8 +55,8 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 ## Import
 

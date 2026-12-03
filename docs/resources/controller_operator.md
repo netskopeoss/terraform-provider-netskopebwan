@@ -17,7 +17,6 @@ resource "netskopebwan_controller_operator" "example" {
   default      = false
   display_name = "example"
   identity     = "<identity>"
-  public_ipv4  = "<public_ipv4>"
 }
 ```
 
@@ -26,27 +25,31 @@ resource "netskopebwan_controller_operator" "example" {
 
 ### Required
 
-- `default` (Boolean) Mark as default
-- `display_name` (String) Display Name
-- `identity` (String) Stable Identity
-- `public_ipv4` (String) Public IPv4
+- `default` (Boolean) Whether this operator is used for controllers that do not name one.
+- `display_name` (String) Display name of the controller operator.
+- `identity` (String) Stable identity of the controller operator, which survives redeployment.
+
+### Optional
+
+- `public_ipv4` (String, Deprecated) Deprecated. Use public_ipv4s. Public IPv4 address of the controller operator.
+- `public_ipv4s` (List of String) Public IPv4 addresses of the controller operator, one per controller it can host.
 
 ### Read-Only
 
-- `created_at` (String)
-- `created_by` (Attributes) (see [below for nested schema](#nestedatt--created_by))
-- `id` (String) Controller Operator ID
-- `modified_at` (String)
-- `modified_by` (Attributes) (see [below for nested schema](#nestedatt--modified_by))
-- `nrn` (String)
+- `created_at` (String) Time when the object was created, in RFC 3339 format.
+- `created_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--created_by))
+- `id` (String) Unique identifier, assigned when the object is created.
+- `modified_at` (String) Time when the object was last changed, in RFC 3339 format.
+- `modified_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--modified_by))
+- `nrn` (String) Resource name of the controller operator.
 
 <a id="nestedatt--created_by"></a>
 ### Nested Schema for `created_by`
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 
 <a id="nestedatt--modified_by"></a>
@@ -54,8 +57,8 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 ## Import
 

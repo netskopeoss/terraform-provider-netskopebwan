@@ -20,7 +20,7 @@ data "netskopebwan_controller" "by_id" {
 
 # ...or by a filter, which has to match exactly one object.
 data "netskopebwan_controller" "by_filter" {
-  filter = "name eq \"example\""
+  filter = "name: example"
 }
 ```
 
@@ -29,33 +29,33 @@ data "netskopebwan_controller" "by_filter" {
 
 ### Optional
 
-- `filter` (String) Filter selecting the object to read, in the API's filter syntax, e.g. `name eq "corporate"`. It has to match exactly one object. Exactly one of `id` or `filter` is required.
+- `filter` (String) Filter selecting the object to read, in the API's filter syntax, e.g. `name: corporate`. It has to match exactly one object. Exactly one of `id` or `filter` is required.
 - `id` (String) Identifier of the object to read. Exactly one of `id` or `filter` is required.
 
 ### Read-Only
 
-- `created_at` (String)
-- `created_by` (Attributes) (see [below for nested schema](#nestedatt--created_by))
-- `generation` (Number) Generation
-- `modified_at` (String)
-- `modified_by` (Attributes) (see [below for nested schema](#nestedatt--modified_by))
-- `operator_nrn` (String) Operator NRN
-- `overlay_id` (Number) Overlay ID
-- `overlay_ip` (String) Overlay IP
-- `overlay_pubkey` (String) Overlay public key
-- `provision` (Boolean) Indicates if the controller is provisioned
-- `public_ipv4` (String) Ip Address of the VPN Peer.
-- `replicas` (Number) Number of replicas for the controller
-- `resource_request` (Attributes) Resource request for the controller (see [below for nested schema](#nestedatt--resource_request))
-- `version` (String) Version of the controller
+- `created_at` (String) Time when the object was created, in RFC 3339 format.
+- `created_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--created_by))
+- `generation` (Number) Configuration generation that the controller last applied.
+- `modified_at` (String) Time when the object was last changed, in RFC 3339 format.
+- `modified_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--modified_by))
+- `operator_nrn` (String) Resource name of the controller operator that manages this controller.
+- `overlay_id` (Number) Identifier of the overlay network that the controller serves.
+- `overlay_ip` (String) Address of the controller on the overlay network.
+- `overlay_pubkey` (String) Public key that the controller presents on the overlay network.
+- `provision` (Boolean) Whether the controller has been provisioned.
+- `public_ipv4` (String) Public IPv4 address of the controller.
+- `replicas` (Number) Number of controller replicas to run.
+- `resource_request` (Attributes) Compute resources reserved for each controller replica. (see [below for nested schema](#nestedatt--resource_request))
+- `version` (String) Software version that the controller runs.
 
 <a id="nestedatt--created_by"></a>
 ### Nested Schema for `created_by`
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 
 <a id="nestedatt--modified_by"></a>
@@ -63,8 +63,8 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 
 <a id="nestedatt--resource_request"></a>
@@ -72,5 +72,5 @@ Read-Only:
 
 Read-Only:
 
-- `cpu` (Number) CPU request in millicores
-- `mem` (Number) Memory request in bytes
+- `cpu` (Number) CPU reserved for each replica, in millicores.
+- `mem` (Number) Memory reserved for each replica, in bytes.

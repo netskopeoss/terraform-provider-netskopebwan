@@ -25,34 +25,34 @@ resource "netskopebwan_user" "example" {
 
 ### Required
 
-- `email` (String)
-- `name` (String)
-- `role` (String) Must be one of: `admin`, `monitor`, `operator`, `system_admin`, `system_monitor`, `system_operator`, `user`.
+- `email` (String) Email address of the user, which they sign in with.
+- `name` (String) Display name of the user.
+- `role` (String) The role that determines what a user is allowed to do. Must be one of: `admin`, `monitor`, `operator`, `system_admin`, `system_monitor`, `system_operator`, `user`.
 
 ### Optional
 
-- `enabled` (Boolean)
-- `generate_recovery_phrase` (Boolean)
-- `groups` (List of String)
-- `recovery_max_usage` (Number)
-- `sso_enabled` (Boolean)
+- `enabled` (Boolean) Whether the user can sign in.
+- `generate_recovery_phrase` (Boolean) Set to true to issue a recovery phrase for the user.
+- `groups` (List of String) Identifiers of the groups that the user belongs to.
+- `recovery_max_usage` (Number) How many times the recovery phrase may be used.
+- `sso_enabled` (Boolean) Whether the user signs in through single sign-on rather than with a password.
 
 ### Read-Only
 
-- `controlled` (String) Must be one of: `idp`, `manual`, `sso`, `x509`.
-- `created_at` (String)
-- `created_by` (Attributes) (see [below for nested schema](#nestedatt--created_by))
-- `id` (String) User ID
-- `modified_at` (String)
-- `modified_by` (Attributes) (see [below for nested schema](#nestedatt--modified_by))
+- `controlled` (String) How the user record is maintained. Must be one of: `idp`, `manual`, `sso`, `x509`.
+- `created_at` (String) Time when the object was created, in RFC 3339 format.
+- `created_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--created_by))
+- `id` (String) Unique identifier, assigned when the object is created.
+- `modified_at` (String) Time when the object was last changed, in RFC 3339 format.
+- `modified_by` (Attributes) A pointer to a related object, given as its resource name and identifier. (see [below for nested schema](#nestedatt--modified_by))
 
 <a id="nestedatt--created_by"></a>
 ### Nested Schema for `created_by`
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 
 <a id="nestedatt--modified_by"></a>
@@ -60,8 +60,8 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String)
-- `nrn` (String)
+- `id` (String) Unique identifier of the object.
+- `nrn` (String) Resource name of the object.
 
 ## Import
 
