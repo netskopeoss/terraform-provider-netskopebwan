@@ -95,7 +95,7 @@ func generateRegistry(configPath, specPath, openapiPath, modulePath string) ([]b
 		return nil, err
 	}
 
-	searchable, err := readSearchablePaths(openapiPath)
+	searchable, err := readCollectionPaths(openapiPath)
 	if err != nil {
 		return nil, err
 	}
@@ -187,22 +187,30 @@ func renderVariant(readPath, variant string, metadata map[string]*variantMeta) s
 		meta.Name, meta.Discriminator, meta.Value, renderStrings(meta.Match), meta.Wrapper, renderStrings(meta.Wrapped), meta.Implied)
 }
 
-// searchablePaths holds the collection endpoints that can be filtered, so a data
-// source addressing one object can offer a lookup by filter as well as by id.
-type searchablePaths map[string]bool
+// collectionPaths holds what the spec says about the endpoints an object can be
+// listed from: which can be read at all, and which of those can be filtered.
+//
+// The filterable ones let a data source addressing one object offer a lookup by
+// filter as well as by id. The readable ones give a resource the list resource
+// `terraform query` finds existing objects with.
+type collectionPaths struct {
+	readable   map[string]bool
+	searchable map[string]bool
+}
 
-func readSearchablePaths(path string) (searchablePaths, error) {
+func readCollectionPaths(path string) (collectionPaths, error) {
+	out := collectionPaths{readable: map[string]bool{}, searchable: map[string]bool{}}
+
 	if path == "" {
-		return searchablePaths{}, nil
+		return out, nil
 	}
 
 	doc, err := readYAML(path)
 	if err != nil {
-		return nil, err
+		return collectionPaths{}, err
 	}
 
 	paths, _ := doc["paths"].(map[string]any)
-	out := searchablePaths{}
 
 	for template, item := range paths {
 		itemMap, ok := item.(map[string]any)
@@ -215,8 +223,10 @@ func readSearchablePaths(path string) (searchablePaths, error) {
 			continue
 		}
 
+		out.readable[template] = true
+
 		if hasQueryParameter(operation, filterParameter) {
-			out[template] = true
+			out.searchable[template] = true
 		}
 	}
 
@@ -239,7 +249,7 @@ func hasQueryParameter(operation map[string]any, name string) bool {
 // A read addressing an object by id belongs to the collection one segment above
 // it. A data source standing for one element of a collection reads that
 // collection already, so the search goes to the same place the read does.
-func (s searchablePaths) searchFor(readPath string, element bool) string {
+func (s collectionPaths) searchFor(readPath string, element bool) string {
 	collection := readPath
 
 	if !element {
@@ -251,11 +261,31 @@ func (s searchablePaths) searchFor(readPath string, element bool) string {
 		collection = found
 	}
 
-	if !s[collection] {
+	if !s.searchable[collection] {
 		return ""
 	}
 
 	return collection
+}
+
+// listFor returns the collection a resource's objects are listed from, and
+// whether it can be filtered.
+//
+// It is the collection its read belongs to: one segment above a read addressing
+// an object by id, or the read itself for an object refreshed by walking its
+// collection. A resource whose collection the API does not serve has no list
+// resource, which is a gap in the API rather than an error here.
+func (s collectionPaths) listFor(readPath string) (string, bool) {
+	collection, ok := elementCollection(readPath)
+	if !ok {
+		collection = readPath
+	}
+
+	if !s.readable[collection] {
+		return "", false
+	}
+
+	return collection, s.searchable[collection]
 }
 
 func readGeneratorConfig(path string) (*generatorConfig, error) {
@@ -489,7 +519,7 @@ func rawFeatures(config *generatorConfig) []string {
 	return slices.Sorted(maps.Keys(features))
 }
 
-func renderRegistry(config *generatorConfig, rawJSON, variantBlocks *markedAttributes, searchable searchablePaths, variants map[string]*variantMeta, renames map[string]string, modulePath string) ([]byte, error) {
+func renderRegistry(config *generatorConfig, rawJSON, variantBlocks *markedAttributes, searchable collectionPaths, variants map[string]*variantMeta, renames map[string]string, modulePath string) ([]byte, error) {
 	resourceNames := slices.Sorted(maps.Keys(config.Resources))
 	dataSourceNames := slices.Sorted(maps.Keys(config.DataSources))
 
@@ -522,7 +552,7 @@ func renderRegistry(config *generatorConfig, rawJSON, variantBlocks *markedAttri
 	out.WriteString("\treturn []genresource.Definition{\n")
 
 	for _, name := range resourceNames {
-		entry, err := renderResource(name, config.Resources[name], rawJSON.resources[name], variantBlocks.resources[name], variants, len(renames) > 0)
+		entry, err := renderResource(name, config.Resources[name], rawJSON.resources[name], variantBlocks.resources[name], searchable, variants, len(renames) > 0)
 		if err != nil {
 			return nil, err
 		}
@@ -575,7 +605,7 @@ func renderRegistry(config *generatorConfig, rawJSON, variantBlocks *markedAttri
 	return formatted, nil
 }
 
-func renderResource(name string, config resourceConfig, rawJSON, variantBlocks []string, variants map[string]*variantMeta, renamed bool) (string, error) {
+func renderResource(name string, config resourceConfig, rawJSON, variantBlocks []string, collections collectionPaths, variants map[string]*variantMeta, renamed bool) (string, error) {
 	required := []struct {
 		label     string
 		operation *operationConfig
@@ -605,6 +635,14 @@ func renderResource(name string, config resourceConfig, rawJSON, variantBlocks [
 
 	fmt.Fprintf(&out, "\t\t\tDelete: %s,\n", renderOperation(config.Delete))
 
+	if list, filterable := collections.listFor(config.Read.Path); list != "" {
+		fmt.Fprintf(&out, "\t\t\tList:   genresource.Operation{Method: \"GET\", Path: %q},\n", list)
+
+		if filterable {
+			out.WriteString("\t\t\tListFilter: true,\n")
+		}
+	}
+
 	if len(rawJSON) > 0 {
 		fmt.Fprintf(&out, "\t\t\tRawJSONAttributes: %s,\n", renderStrings(rawJSON))
 	}
@@ -630,7 +668,7 @@ func renderResource(name string, config resourceConfig, rawJSON, variantBlocks [
 	return out.String(), nil
 }
 
-func renderDataSource(name string, config dataSourceConfig, rawJSON, variantBlocks []string, searchable searchablePaths, variants map[string]*variantMeta, renamed bool) (string, error) {
+func renderDataSource(name string, config dataSourceConfig, rawJSON, variantBlocks []string, searchable collectionPaths, variants map[string]*variantMeta, renamed bool) (string, error) {
 	if config.Read == nil || config.Read.Path == "" || config.Read.Method == "" {
 		return "", fmt.Errorf("data source %s: a read operation with a path and a method is required", name)
 	}

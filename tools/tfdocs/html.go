@@ -159,7 +159,12 @@ func sectionOf(relative string) (string, int) {
 func titleOf(front, relative string) string {
 	if value := frontMatterValue(front, "page_title"); value != "" {
 		// A registry page title reads "netskopebwan_segment Resource - netskopebwan"; the sidebar
-		// already says which section it is in.
+		// already says which section it is in. A list resource's title contains
+		// " Resource - " too, so it is cut first.
+		if cut, _, ok := strings.Cut(value, " List Resource - "); ok {
+			return cut
+		}
+
 		if cut, _, ok := strings.Cut(value, " Resource - "); ok {
 			return cut
 		}

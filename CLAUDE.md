@@ -67,6 +67,10 @@ That identity is built from state and never from a response, which is what
 keeps it from changing during the object's life; the framework fails a read or
 update whose identity moves. Read sets one even when the object is gone,
 because state written before identities existed has none to fall back on.
+A resource whose collection (its read path less `/{id}`) has a GET in the spec
+gets a list resource of the same name for `terraform query`; it maps each
+element through the resource's own model, so a listed object comes out exactly
+as an imported one would.
 
 Two of those are about collections, and both are `tfgen prep` rewriting the spec
 rather than runtime behaviour to be found in the schema:

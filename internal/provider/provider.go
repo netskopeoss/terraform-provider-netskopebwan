@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/provider/schema"
@@ -92,7 +93,10 @@ func New(version string) func() provider.Provider {
 	}
 }
 
-var _ provider.Provider = (*bwanProvider)(nil)
+var (
+	_ provider.Provider                  = (*bwanProvider)(nil)
+	_ provider.ProviderWithListResources = (*bwanProvider)(nil)
+)
 
 type bwanProvider struct {
 	version string
@@ -232,6 +236,7 @@ func (p *bwanProvider) Configure(ctx context.Context, req provider.ConfigureRequ
 
 	resp.ResourceData = meta
 	resp.DataSourceData = meta
+	resp.ListResourceData = meta
 }
 
 func (p *bwanProvider) Resources(_ context.Context) []func() resource.Resource {
@@ -240,6 +245,20 @@ func (p *bwanProvider) Resources(_ context.Context) []func() resource.Resource {
 
 	for _, definition := range definitions {
 		out = append(out, genresource.NewResource(definition))
+	}
+
+	return out
+}
+
+// ListResources gives every resource whose collection the API serves a list
+// resource of the same name, for `terraform query`. See genresource.NewListResource.
+func (p *bwanProvider) ListResources(_ context.Context) []func() list.ListResource {
+	var out []func() list.ListResource
+
+	for _, definition := range registry.Resources() {
+		if definition.List.Supported() {
+			out = append(out, genresource.NewListResource(definition))
+		}
 	}
 
 	return out

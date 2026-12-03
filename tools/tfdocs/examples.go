@@ -14,6 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	dschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	rschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -118,6 +119,29 @@ func runExamples(args []string) error {
 
 			counts[result]++
 		}
+	}
+
+	for _, definition := range registry.Resources() {
+		if !definition.List.Supported() {
+			continue
+		}
+
+		typeName := provider.TypeName + "_" + definition.Name
+
+		schema, err := listResourceSchema(ctx, definition)
+		if err != nil {
+			return err
+		}
+
+		result, err := writeExample(
+			filepath.Join(*out, "list-resources", typeName, "list-resource.tfquery.hcl"),
+			listExample(ctx, typeName, definition, schema),
+		)
+		if err != nil {
+			return err
+		}
+
+		counts[result]++
 	}
 
 	for _, definition := range registry.DataSources() {
@@ -225,6 +249,29 @@ func dataSourceSchema(ctx context.Context, definition genresource.DataSourceDefi
 
 	if resp.Diagnostics.HasError() {
 		return nil, fmt.Errorf("schema of data source %s: %v", definition.Name, resp.Diagnostics.Errors())
+	}
+
+	out := map[string]exampleAttribute{}
+
+	for name, attribute := range resp.Schema.Attributes {
+		if !documented(name) {
+			continue
+		}
+
+		out[name] = exampleAttribute{name: name, attribute: attribute}
+	}
+
+	return out, nil
+}
+
+// listResourceSchema asks a list resource for the configuration its `list`
+// block takes.
+func listResourceSchema(ctx context.Context, definition genresource.Definition) (map[string]exampleAttribute, error) {
+	resp := &list.ListResourceSchemaResponse{}
+	genresource.NewListResource(definition)().ListResourceConfigSchema(ctx, list.ListResourceSchemaRequest{}, resp)
+
+	if resp.Diagnostics.HasError() {
+		return nil, fmt.Errorf("schema of list resource %s: %v", definition.Name, resp.Diagnostics.Errors())
 	}
 
 	out := map[string]exampleAttribute{}
@@ -472,6 +519,43 @@ func importComment(definition genresource.Definition) string {
 		"# This object lives under another, so importing it takes the ids of both, in\n"+
 			"# the order the API's own path has them: %s.\n",
 		strings.Join(names, ", "))
+}
+
+// listExample renders the `list` block `terraform query` runs: one finding every
+// object, or every object under the parent the block names. Where the API takes
+// a filter it is shown too, commented out, because the query an example should
+// teach first is the one that finds everything.
+func listExample(ctx context.Context, typeName string, definition genresource.Definition, attributes map[string]exampleAttribute) string {
+	var out strings.Builder
+
+	if definition.RawFeature != "" {
+		fmt.Fprintf(&out,
+			"# This object's whole configuration is a JSON document the API declares no\n"+
+				"# shape for, so it is not listed until %s is set on the\n"+
+				"# provider.\n",
+			genresource.RawOptInArgument(definition.RawFeature))
+	}
+
+	fmt.Fprintf(&out, "list %q %q {\n", typeName, exampleLabel)
+	fmt.Fprintf(&out, "  provider = %s\n", provider.TypeName)
+
+	required := arguments(ctx, attributes, "", nil, nil)
+	_, filterable := attributes[filterAttribute]
+
+	if required != "" || filterable {
+		out.WriteString("\n  config {\n")
+		out.WriteString(indent(required, "    "))
+
+		if filterable {
+			fmt.Fprintf(&out, "    # filter = %s\n", `"`+filterExample+`"`)
+		}
+
+		out.WriteString("  }\n")
+	}
+
+	out.WriteString("}\n")
+
+	return out.String()
 }
 
 // dataSourceExample renders however many data blocks it takes to show the ways the

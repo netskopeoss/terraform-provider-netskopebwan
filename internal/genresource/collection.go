@@ -114,6 +114,23 @@ func fetchPage(ctx context.Context, client bwanclient.API, path string, query ur
 // page size happens to be.
 func fetchAll(ctx context.Context, client bwanclient.API, path string, query url.Values) (collection, error) {
 	all := collection{}
+
+	err := walkPages(ctx, client, path, query, func(page collection) bool {
+		all.Data = append(all.Data, page.Data...)
+		all.PageInfo = page.PageInfo
+
+		return true
+	})
+	if err != nil {
+		return collection{}, err
+	}
+
+	return all, nil
+}
+
+// walkPages visits each page of a collection in turn, following the cursor
+// until the API reports no more or visit returns false.
+func walkPages(ctx context.Context, client bwanclient.API, path string, query url.Values, visit func(collection) bool) error {
 	cursor := ""
 
 	for range maxPages {
@@ -124,21 +141,22 @@ func fetchAll(ctx context.Context, client bwanclient.API, path string, query url
 
 		page, err := fetchPage(ctx, client, path, pageQuery)
 		if err != nil {
-			return collection{}, err
+			return err
 		}
 
-		all.Data = append(all.Data, page.Data...)
-		all.PageInfo = page.PageInfo
+		if !visit(page) {
+			return nil
+		}
 
 		hasNext, _ := page.PageInfo[hasNextField].(bool)
 		cursor, _ = page.PageInfo[endCursorField].(string)
 
 		if !hasNext || cursor == "" || len(page.Data) == 0 {
-			return all, nil
+			return nil
 		}
 	}
 
-	return collection{}, fmt.Errorf("GET %s: gave up after %d pages", path, maxPages)
+	return fmt.Errorf("GET %s: gave up after %d pages", path, maxPages)
 }
 
 // findByID walks a collection looking for the element carrying id, which is how
