@@ -89,7 +89,7 @@ func TestOperatingTenantDoesNotDisplaceAnAttribute(t *testing.T) {
 // provider can reach another tenant, because the attribute is always there to
 // ask it to.
 func TestOperatingTenantClientsAreConfigured(t *testing.T) {
-	configured := configure(t, "1.0.0", "")
+	configured := configure(t, "1.0.0")
 	require.False(t, configured.Diagnostics.HasError(), "%v", configured.Diagnostics)
 
 	meta, ok := configured.ResourceData.(*genresource.Meta)

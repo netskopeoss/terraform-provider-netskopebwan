@@ -30,8 +30,7 @@ back. Do not work around any of that; if it refuses, fix what it names.
 
 A prerelease is the same command with a semver prerelease suffix
 (`v1.2.3-alpha.1`). Terraform will not install one without an exact version
-constraint, and the provider refuses to configure until the practitioner
-acknowledges that version with `enable_pre_release`.
+constraint.
 
 ## 3. Watch the run
 
@@ -59,7 +58,7 @@ Expect the version to appear within a few minutes, with protocol `6.0` and every
 platform. If it does not, check `isPrerelease` — a release flagged as a GitHub
 pre-release is ignored by the registry, which is why `.goreleaser.yml` does not
 set that flag. Nothing else about the flag matters: what keeps an alpha from being
-installed by accident is its version and the `enable_pre_release` gate.
+installed by accident is its version.
 
 Note that the registry's "latest" pointer includes prereleases, so publishing an
 alpha makes it the version shown on the provider's page even though

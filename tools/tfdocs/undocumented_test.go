@@ -74,7 +74,7 @@ func TestTheSchemaIsOtherwiseWhole(t *testing.T) {
 
 	document := string(encoded)
 
-	for _, name := range []string{"netskopebwan_segment", "endpoint", "\"id\"", "enable_pre_release"} {
+	for _, name := range []string{"netskopebwan_segment", "endpoint", "\"id\""} {
 		require.True(t, strings.Contains(document, name), "%s is missing from the generated schema", name)
 	}
 }
