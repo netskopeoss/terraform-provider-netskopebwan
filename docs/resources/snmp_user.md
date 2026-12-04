@@ -29,9 +29,13 @@ resource "netskopebwan_snmp_user" "example" {
 
 ### Optional
 
-- `auth_passphrase` (String) Passphrase used for authentication. It is never returned.
+- `auth_passphrase` (String, Sensitive) Passphrase used for authentication. It is never returned. Hidden in plan output but stored in state; its write-only `_wo` counterpart keeps it out of state as well.
+- `auth_passphrase_wo` (String, Sensitive) Passphrase used for authentication. It is never returned. Write-only: sent to the API but never stored in plan or state, which takes Terraform 1.11 or later. Change the matching `_wo_version` to send a new value.
+- `auth_passphrase_wo_version` (Number) Change it to send the write-only value again: Terraform keeps no copy of that value to notice a change by. Never sent to the API.
 - `auth_protocol` (String) HMAC algorithm used to authenticate requests. Must be one of: `sha1`, `sha224`, `sha256`, `sha384`, `sha512`.
-- `privacy_key` (String) Key used for encryption. It is never returned.
+- `privacy_key` (String, Sensitive) Key used for encryption. It is never returned. Hidden in plan output but stored in state; its write-only `_wo` counterpart keeps it out of state as well.
+- `privacy_key_wo` (String, Sensitive) Key used for encryption. It is never returned. Write-only: sent to the API but never stored in plan or state, which takes Terraform 1.11 or later. Change the matching `_wo_version` to send a new value.
+- `privacy_key_wo_version` (Number) Change it to send the write-only value again: Terraform keeps no copy of that value to notice a change by. Never sent to the API.
 - `privacy_protocol` (String) Algorithm used to encrypt requests. Must be one of: `aes128`, `aes256`.
 
 ### Read-Only

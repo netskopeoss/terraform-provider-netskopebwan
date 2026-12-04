@@ -43,6 +43,11 @@ type Definition struct {
 	// VariantBlocks holds dot-separated paths of the blocks standing for the forms
 	// an object or one of its nested objects can take, of which exactly one is set.
 	VariantBlocks []string
+	// Secrets holds dot-separated paths of the attributes holding a secret, each of
+	// which has a write-only `<name>_wo` and a `<name>_wo_version` beside it, and
+	// RequiredSecrets those of them the API requires, one form or the other.
+	Secrets         []string
+	RequiredSecrets []string
 	// FieldNames maps an API field name to the attribute name it is exposed under,
 	// for the handful of names Terraform reserves.
 	FieldNames map[string]string
@@ -157,7 +162,14 @@ func (r *genericResource) Create(ctx context.Context, req resource.CreateRequest
 
 	plan := req.Plan.Raw
 
-	document, found, diags := r.write(ctx, r.def.Create, plan)
+	request, err := r.model.WithWriteOnly(plan, req.Config.Raw)
+	if err != nil {
+		resp.Diagnostics.AddError("Invalid configuration", fmt.Sprintf("Cannot read the write-only values of %s: %s.", r.def.Name, err))
+
+		return
+	}
+
+	document, found, diags := r.write(ctx, r.def.Create, request)
 	resp.Diagnostics.Append(diags...)
 
 	if resp.Diagnostics.HasError() {
@@ -249,7 +261,14 @@ func (r *genericResource) Update(ctx context.Context, req resource.UpdateRequest
 
 	plan := req.Plan.Raw
 
-	document, found, diags := r.write(ctx, r.def.Update, plan)
+	request, err := r.model.WithWriteOnly(plan, req.Config.Raw)
+	if err != nil {
+		resp.Diagnostics.AddError("Invalid configuration", fmt.Sprintf("Cannot read the write-only values of %s: %s.", r.def.Name, err))
+
+		return
+	}
+
+	document, found, diags := r.write(ctx, r.def.Update, request)
 	resp.Diagnostics.Append(diags...)
 
 	if resp.Diagnostics.HasError() {

@@ -200,7 +200,7 @@ func TestVariantBlocksGetOneFormSet(t *testing.T) {
 		}},
 	}
 
-	rendered := arguments(ctx, attributes, "", nil, []string{"config.aws", "config.azure"})
+	rendered := arguments(ctx, attributes, "", knownPaths{variants: []string{"config.aws", "config.azure"}})
 
 	require.Contains(t, rendered, "aws = {")
 	require.NotContains(t, rendered, "azure", "exactly one form is set, not both")
@@ -208,6 +208,42 @@ func TestVariantBlocksGetOneFormSet(t *testing.T) {
 	// The chosen form requires nothing, and an empty block says less than nothing —
 	// a cloud account's credentials are all optional and are the point of it.
 	require.Contains(t, rendered, `key_id = "<key_id>"`)
+}
+
+// TestSecretsAreShownInTheirWriteOnlyForm covers the example a practitioner copies
+// most: it should not be the one that puts a secret into state, and never sets
+// both of a secret's forms, which the schema rejects.
+func TestSecretsAreShownInTheirWriteOnlyForm(t *testing.T) {
+	ctx := context.Background()
+
+	attributes := map[string]exampleAttribute{
+		"name":              {name: "name", attribute: rschema.StringAttribute{Required: true}},
+		"secret":            {name: "secret", attribute: rschema.StringAttribute{Optional: true, Sensitive: true}},
+		"secret_wo":         {name: "secret_wo", attribute: rschema.StringAttribute{Optional: true, WriteOnly: true}},
+		"secret_wo_version": {name: "secret_wo_version", attribute: rschema.Int64Attribute{Optional: true}},
+		"config": {name: "config", attribute: rschema.SingleNestedAttribute{
+			Required: true,
+			Attributes: map[string]rschema.Attribute{
+				"key_id":         rschema.StringAttribute{Optional: true},
+				"key":            rschema.StringAttribute{Optional: true, Sensitive: true},
+				"key_wo":         rschema.StringAttribute{Optional: true, WriteOnly: true},
+				"key_wo_version": rschema.Int64Attribute{Optional: true},
+			},
+		}},
+	}
+
+	rendered := arguments(ctx, attributes, "", knownPaths{requiredSecrets: []string{"secret"}})
+
+	// A secret the API requires is required in one form or the other, which the
+	// schema cannot say; the definition does.
+	require.Contains(t, rendered, `secret_wo         = "<secret>"`)
+	require.Contains(t, rendered, "secret_wo_version = 1")
+	require.NotContains(t, rendered, `secret            =`)
+
+	// A block that requires nothing shows everything it accepts, a secret in its
+	// write-only form only.
+	require.Contains(t, rendered, `key_wo         = "<key>"`)
+	require.NotContains(t, rendered, `key            =`)
 }
 
 // TestIdsLookLikeIdsWhereTheyAreOne covers the difference between an argument
@@ -223,7 +259,7 @@ func TestIdsLookLikeIdsWhereTheyAreOne(t *testing.T) {
 		}},
 	}
 
-	rendered := arguments(ctx, attributes, "", nil, nil)
+	rendered := arguments(ctx, attributes, "", knownPaths{})
 
 	require.Contains(t, rendered, `group_id = "`+idExample+`"`, "a reference is worth showing as one")
 	require.Contains(t, rendered, `key_id = "<key_id>"`, "an access key is not an object in this API")

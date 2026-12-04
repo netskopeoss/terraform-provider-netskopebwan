@@ -51,6 +51,14 @@
 # The v2 API has no separate site object — a gateway is the site-level object —
 # so netskopebwan_gateway_raw is what manages a site.
 #
+# ## Secrets
+#
+# A field the spec marks writeOnly is a secret. So is an attribute a resource
+# lists in `x_terraform.secrets`, by its Terraform path, where the spec only says
+# "never returned" in prose. Every secret is sensitive and gains a write-only
+# `<name>_wo` beside it, with a `<name>_wo_version` whose change sends a new
+# value; see tools/tfgen/secrets.go.
+#
 # ## Paths left out on purpose
 #
 # Every path in the spec is either named by an entry below or listed in
@@ -198,6 +206,13 @@ resources:
       method: DELETE
 
   cloud_account:
+    x_terraform:
+      secrets:
+        - config.aws.secret_access_key
+        - config.azure.client_secret
+        - config.device_security.secret_key
+        - config.netskope.api_token
+        - config.netskope.bootstrap_api_token
     create:
       path: /cloud-accounts
       method: POST
@@ -401,6 +416,8 @@ resources:
       method: DELETE
 
   radius_server:
+    x_terraform:
+      secrets: [secret]
     create:
       path: /radius-servers
       method: POST

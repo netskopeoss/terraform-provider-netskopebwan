@@ -107,6 +107,15 @@ func runPrep(args []string) error {
 		}
 
 		prep.Account(exposed, declined)
+
+		secrets, err := readSecretClaims(*config)
+		if err != nil {
+			return err
+		}
+
+		for _, claim := range secrets {
+			prep.ClaimSecret(claim)
+		}
 	}
 
 	prep.Run()

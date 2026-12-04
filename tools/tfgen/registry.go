@@ -87,6 +87,11 @@ func generateRegistry(configPath, specPath, openapiPath, modulePath string) ([]b
 		return nil, err
 	}
 
+	secrets, err := readSecretAttributes(specPath)
+	if err != nil {
+		return nil, err
+	}
+
 	if err := checkGenerated(config, rawJSON); err != nil {
 		return nil, err
 	}
@@ -110,7 +115,7 @@ func generateRegistry(configPath, specPath, openapiPath, modulePath string) ([]b
 		return nil, err
 	}
 
-	return renderRegistry(config, rawJSON, variantBlocks, searchable, variants, renames, modulePath)
+	return renderRegistry(config, rawJSON, variantBlocks, secrets, searchable, variants, renames, modulePath)
 }
 
 // variantMeta is how the runtime tells one kind of object from another on an
@@ -314,19 +319,59 @@ type markedAttributes struct {
 	dataSources map[string][]string
 }
 
-func readMarkedAttributes(path string) (*markedAttributes, *markedAttributes, error) {
+// secretAttributes maps a resource name to the dot-separated paths of the secrets
+// prep gave write-only companions, and of those among them the API requires.
+type secretAttributes struct {
+	all      map[string][]string
+	required map[string][]string
+}
+
+// readSecretAttributes finds the secrets prep marked. Only resources have any: a
+// data source is read from responses, which prep stripped of them.
+func readSecretAttributes(path string) (*secretAttributes, error) {
+	spec, err := readCodeSpec(path)
+	if err != nil {
+		return nil, err
+	}
+
+	out := &secretAttributes{all: map[string][]string{}, required: map[string][]string{}}
+
+	for _, object := range spec.Resources {
+		required := object.marked(RequiredSecretDescriptionSuffix)
+		all := append(object.marked(SecretDescriptionSuffix), required...)
+		slices.Sort(all)
+
+		out.all[object.Name] = all
+		out.required[object.Name] = required
+	}
+
+	return out, nil
+}
+
+type codeSpec struct {
+	Resources   []specObject `json:"resources"`
+	DataSources []specObject `json:"datasources"`
+}
+
+func readCodeSpec(path string) (*codeSpec, error) {
 	content, err := os.ReadFile(path)
 	if err != nil {
-		return nil, nil, fmt.Errorf("reading %s: %w", path, err)
+		return nil, fmt.Errorf("reading %s: %w", path, err)
 	}
 
-	var spec struct {
-		Resources   []specObject `json:"resources"`
-		DataSources []specObject `json:"datasources"`
-	}
+	var spec codeSpec
 
 	if err := json.Unmarshal(content, &spec); err != nil {
-		return nil, nil, fmt.Errorf("parsing %s: %w", path, err)
+		return nil, fmt.Errorf("parsing %s: %w", path, err)
+	}
+
+	return &spec, nil
+}
+
+func readMarkedAttributes(path string) (*markedAttributes, *markedAttributes, error) {
+	spec, err := readCodeSpec(path)
+	if err != nil {
+		return nil, nil, err
 	}
 
 	raw := &markedAttributes{resources: map[string][]string{}, dataSources: map[string][]string{}}
@@ -519,7 +564,7 @@ func rawFeatures(config *generatorConfig) []string {
 	return slices.Sorted(maps.Keys(features))
 }
 
-func renderRegistry(config *generatorConfig, rawJSON, variantBlocks *markedAttributes, searchable collectionPaths, variants map[string]*variantMeta, renames map[string]string, modulePath string) ([]byte, error) {
+func renderRegistry(config *generatorConfig, rawJSON, variantBlocks *markedAttributes, secrets *secretAttributes, searchable collectionPaths, variants map[string]*variantMeta, renames map[string]string, modulePath string) ([]byte, error) {
 	resourceNames := slices.Sorted(maps.Keys(config.Resources))
 	dataSourceNames := slices.Sorted(maps.Keys(config.DataSources))
 
@@ -552,7 +597,7 @@ func renderRegistry(config *generatorConfig, rawJSON, variantBlocks *markedAttri
 	out.WriteString("\treturn []genresource.Definition{\n")
 
 	for _, name := range resourceNames {
-		entry, err := renderResource(name, config.Resources[name], rawJSON.resources[name], variantBlocks.resources[name], searchable, variants, len(renames) > 0)
+		entry, err := renderResource(name, config.Resources[name], rawJSON.resources[name], variantBlocks.resources[name], secrets.all[name], secrets.required[name], searchable, variants, len(renames) > 0)
 		if err != nil {
 			return nil, err
 		}
@@ -605,7 +650,7 @@ func renderRegistry(config *generatorConfig, rawJSON, variantBlocks *markedAttri
 	return formatted, nil
 }
 
-func renderResource(name string, config resourceConfig, rawJSON, variantBlocks []string, collections collectionPaths, variants map[string]*variantMeta, renamed bool) (string, error) {
+func renderResource(name string, config resourceConfig, rawJSON, variantBlocks, secrets, requiredSecrets []string, collections collectionPaths, variants map[string]*variantMeta, renamed bool) (string, error) {
 	required := []struct {
 		label     string
 		operation *operationConfig
@@ -649,6 +694,14 @@ func renderResource(name string, config resourceConfig, rawJSON, variantBlocks [
 
 	if len(variantBlocks) > 0 {
 		fmt.Fprintf(&out, "\t\t\tVariantBlocks: %s,\n", renderStrings(variantBlocks))
+	}
+
+	if len(secrets) > 0 {
+		fmt.Fprintf(&out, "\t\t\tSecrets: %s,\n", renderStrings(secrets))
+	}
+
+	if len(requiredSecrets) > 0 {
+		fmt.Fprintf(&out, "\t\t\tRequiredSecrets: %s,\n", renderStrings(requiredSecrets))
 	}
 
 	if config.Terraform.RawFeature != "" {

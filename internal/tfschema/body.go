@@ -11,10 +11,11 @@ import (
 
 // Body builds the JSON document for a write request from a Terraform value.
 //
-// Three kinds of attribute are left out: purely computed ones, which the server
+// Four kinds of attribute are left out: purely computed ones, which the server
 // owns; the ones named in skip, which travel in the URL rather than the body;
-// and the ones the configuration did not set, so that a PATCH only ever carries
-// what the practitioner actually declared.
+// the `_wo_version` beside a write-only secret, which only Terraform reads; and
+// the ones the configuration did not set, so that a PATCH only ever carries what
+// the practitioner actually declared.
 func (m *Model) Body(value tftypes.Value, skip map[string]bool) (map[string]any, error) {
 	body, _, err := encodeObject(m.Attrs, value, skip)
 
@@ -88,7 +89,7 @@ func encodeObject(attrs map[string]*Node, value tftypes.Value, skip map[string]b
 		}
 
 		node, ok := attrs[name]
-		if !ok || !node.Configurable() {
+		if !ok || !node.Configurable() || node.Local {
 			continue
 		}
 

@@ -3,8 +3,9 @@ resource "netskopebwan_cloud_account" "example" {
   cloud_provider = "aws"
   config = {
     aws = {
-      key_id            = "<key_id>"
-      secret_access_key = "<secret_access_key>"
+      key_id                       = "<key_id>"
+      secret_access_key_wo         = "<secret_access_key>"
+      secret_access_key_wo_version = 1
     }
   }
   name = "example"

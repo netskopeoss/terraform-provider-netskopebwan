@@ -14,9 +14,10 @@ description: |-
 
 ```terraform
 resource "netskopebwan_radius_server" "example" {
-  ip     = "<ip>"
-  name   = "example"
-  secret = "<secret>"
+  ip                = "<ip>"
+  name              = "example"
+  secret_wo         = "<secret>"
+  secret_wo_version = 1
 }
 ```
 
@@ -27,13 +28,15 @@ resource "netskopebwan_radius_server" "example" {
 
 - `ip` (String) IP address of the RADIUS server.
 - `name` (String) Display name of the RADIUS server.
-- `secret` (String) Shared secret used to authenticate to the server. It is never returned.
 
 ### Optional
 
 - `attributes` (Attributes List) Attributes sent with every authentication request. (see [below for nested schema](#nestedatt--attributes))
 - `ip_bind_disabled` (Boolean)
 - `port` (Number) UDP port that the RADIUS server listens on.
+- `secret` (String, Sensitive) Shared secret used to authenticate to the server. It is never returned. Hidden in plan output but stored in state; its write-only `_wo` counterpart keeps it out of state as well, and exactly one of the two has to be set.
+- `secret_wo` (String, Sensitive) Shared secret used to authenticate to the server. It is never returned. Write-only: sent to the API but never stored in plan or state, which takes Terraform 1.11 or later. Change the matching `_wo_version` to send a new value.
+- `secret_wo_version` (Number) Change it to send the write-only value again: Terraform keeps no copy of that value to notice a change by. Never sent to the API.
 
 ### Read-Only
 
