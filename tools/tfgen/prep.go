@@ -78,6 +78,11 @@ type Prep struct {
 	// emitElementPaths.
 	elements []string
 
+	// exposed and declined are the API paths generator_config.yml accounts for;
+	// nil when no configuration was given, which leaves coverage unchecked.
+	exposed  []string
+	declined map[string]string
+
 	// taken records the branch each synthetic component was built from, so the
 	// metadata reaches the path that references it. direct marks the components
 	// that are a branch themselves rather than a clone reaching one.
@@ -117,6 +122,13 @@ func (p *Prep) Rename(from, to string) {
 	p.renames[from] = to
 }
 
+// Account records the paths the configuration exposes and the ones it declines,
+// so that Run can name every spec path that is neither.
+func (p *Prep) Account(exposed []string, declined map[string]string) {
+	p.exposed = exposed
+	p.declined = declined
+}
+
 // Drop removes an API field from every schema, ahead of any renames.
 func (p *Prep) Drop(name string) {
 	if !slices.Contains(p.drops, name) {
@@ -129,8 +141,14 @@ func (p *Prep) Run() {
 	// written, so the ones the spec shares through components come first.
 	p.inlineParameterRefs()
 	p.renameDashedPathParams()
+
+	// Against the paths the API serves, before any synthetic path joins them.
+	p.checkCoverage()
 	p.dropProperties()
 	p.renameReservedProperties()
+
+	// Before anything follows a $ref, since following a cycle is what never ends.
+	p.breakRecursion()
 
 	// An object the API only lists has its element schema lifted onto a path of its
 	// own, before any path is cloned.
@@ -395,6 +413,156 @@ func renamePathParams(op map[string]any) {
 
 		if name, ok := paramMap["name"].(string); ok {
 			paramMap["name"] = strings.ReplaceAll(name, "-", "_")
+		}
+	}
+}
+
+// checkCoverage warns about every spec path generator_config.yml does not account
+// for, and about every path it declines that is not in the spec or that an object
+// exposes anyway.
+//
+// The spec moves without notice, so a new endpoint would otherwise go unexposed
+// until someone thought to diff the two. Declining a path with a reason is what
+// keeps a deliberate omission from being reported again on every run.
+func (p *Prep) checkCoverage() {
+	if p.declined == nil && p.exposed == nil {
+		return
+	}
+
+	paths, _ := p.doc["paths"].(map[string]any)
+
+	for _, path := range slices.Sorted(maps.Keys(paths)) {
+		_, declined := p.declined[path]
+
+		switch exposed := slices.Contains(p.exposed, path); {
+		case exposed && declined:
+			p.warnf("%s is exposed, and also declined in %s: drop one of the two", path, declinedKey)
+		case !exposed && !declined:
+			p.warnf("%s is in the spec, but generator_config.yml neither exposes it nor lists it in %s", path, declinedKey)
+		}
+	}
+
+	for _, path := range slices.Sorted(maps.Keys(p.declined)) {
+		if _, ok := paths[path]; !ok {
+			p.warnf("%s declines %s, which the spec no longer has", declinedKey, path)
+		}
+	}
+}
+
+// breakRecursion turns every reference to a schema that can reach itself into a
+// string holding a JSON document.
+//
+// A Terraform schema is a finite tree: there is no attribute whose type contains
+// itself. The HashiCorp generator does not know that, and follows a cycle until
+// it runs out of stack. So a recursive schema — a monitor's trigger, whose
+// and/or/not nodes each hold more triggers — cannot be typed at any depth, and
+// typing only its first few levels would make a tree one level deeper
+// unrepresentable. The whole value is therefore a JSON document, the treatment
+// an untyped schema gets, which the runtime already normalises and round-trips.
+//
+// This is not what `_raw` and its opt-in are for: those keep a plain name free
+// for a typed replacement, and no typed replacement of a recursive schema can
+// exist.
+func (p *Prep) breakRecursion() {
+	refs := make(map[string][]string, len(p.schemas))
+	for name, schema := range p.schemas {
+		refs[name] = schemaRefs(schema, nil)
+	}
+
+	recursive := map[string]bool{}
+
+	for _, name := range slices.Sorted(maps.Keys(refs)) {
+		if reaches(refs, name, name) {
+			recursive[name] = true
+
+			p.warnf("components.schemas.%s: refers to itself, so it is exposed as a JSON document wherever it is used", name)
+		}
+	}
+
+	if len(recursive) == 0 {
+		return
+	}
+
+	// Every reference into the cycle — from inside it as well — is replaced first,
+	// so the cycle's members are left unreferenced and can go: normalising them
+	// would only warn about branches nothing exposes.
+	p.replaceRecursiveRefs(p.doc, recursive)
+
+	for name := range recursive {
+		delete(p.schemas, name)
+	}
+}
+
+// schemaRefs collects the component names every `$ref` under value points at.
+func schemaRefs(value any, out []string) []string {
+	switch typed := value.(type) {
+	case map[string]any:
+		if name, ok := componentName(stringOr(typed["$ref"])); ok && !slices.Contains(out, name) {
+			out = append(out, name)
+		}
+
+		for _, key := range slices.Sorted(maps.Keys(typed)) {
+			out = schemaRefs(typed[key], out)
+		}
+	case []any:
+		for _, entry := range typed {
+			out = schemaRefs(entry, out)
+		}
+	}
+
+	return out
+}
+
+// reaches reports whether target can be reached from start by following refs.
+func reaches(refs map[string][]string, start, target string) bool {
+	seen := map[string]bool{}
+	pending := slices.Clone(refs[start])
+
+	for len(pending) > 0 {
+		name := pending[len(pending)-1]
+		pending = pending[:len(pending)-1]
+
+		if name == target {
+			return true
+		}
+
+		if seen[name] {
+			continue
+		}
+
+		seen[name] = true
+		pending = append(pending, refs[name]...)
+	}
+
+	return false
+}
+
+// replaceRecursiveRefs rewrites, in place, each reference to a recursive
+// component into a JSON-document string. The description is the reference's own
+// where it has one, the component's otherwise, so the attribute still says what
+// the document holds.
+func (p *Prep) replaceRecursiveRefs(value any, recursive map[string]bool) {
+	switch typed := value.(type) {
+	case map[string]any:
+		if name, ok := componentName(stringOr(typed["$ref"])); ok && recursive[name] {
+			description := stringOr(typed["description"])
+			if target, ok := p.schemas[name].(map[string]any); ok && description == "" {
+				description = stringOr(target["description"])
+			}
+
+			clear(typed)
+			typed["type"] = "string"
+			typed["description"] = strings.TrimSpace(description + " " + RawJSONDescriptionSuffix)
+
+			return
+		}
+
+		for _, key := range slices.Sorted(maps.Keys(typed)) {
+			p.replaceRecursiveRefs(typed[key], recursive)
+		}
+	case []any:
+		for _, entry := range typed {
+			p.replaceRecursiveRefs(entry, recursive)
 		}
 	}
 }

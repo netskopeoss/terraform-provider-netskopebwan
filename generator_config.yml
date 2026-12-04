@@ -48,9 +48,15 @@
 # to guard is an error. A merely opaque *value* — a credentials blob, an audit
 # diff — does not make an object raw; there is nothing typed to roll out for it.
 #
-# Site commands are intentionally absent: running a command is an action, not a
-# managed object. The v2 API has no separate site object — a gateway is the
-# site-level object — so netskopebwan_gateway_raw is what manages a site.
+# The v2 API has no separate site object — a gateway is the site-level object —
+# so netskopebwan_gateway_raw is what manages a site.
+#
+# ## Paths left out on purpose
+#
+# Every path in the spec is either named by an entry below or listed in
+# `x_terraform_declined` with the reason it is not exposed. `tfgen prep` warns
+# about any path that is neither, which is how an endpoint the API adds gets
+# noticed, and about a declined path the spec has since dropped.
 
 # A custom app's definitions moved to a v2 shape without a rename on the wire, so
 # both fields are still in the schema. The v1 shape is dropped here, ahead of the
@@ -71,6 +77,34 @@ x_terraform_drops:
 x_terraform_renames:
   provider: cloud_provider
   definitions_v2: definitions
+
+# Paths take the configuration's spelling: "_" in placeholders, as everywhere else.
+x_terraform_declined:
+  # Actions: each call does something once, with nothing left to manage.
+  /controller-operators/register: an action that creates or updates an operator by identity; netskopebwan_controller_operator manages operators
+  /device-groups/remove-addr-from-device-group: an action, removing one member from a device group by address
+  /gateways/{id}/activate: an action an appliance takes when it enrolls, with its own public key
+  /inventory-devices/{id}/claim: an action, claiming a device for a site
+  /inventory-devices/{id}/unclaim: an action, releasing a claimed device
+  /notification-channels/{id}/test: an action, sending one test notification
+  /site-commands: running a command on a gateway is an action, not a managed object
+  /site-commands/{id}: running a command on a gateway is an action, not a managed object
+  /site-command/{id}/output/{name}: a file a site command produced, such as a packet capture
+  /gateways/{id}/paved-troubleshooting-cmds: the troubleshooting commands a site command can run
+  # Secrets issued or reported by the API, which would be written into state.
+  /controllers/{id}/activation_token: issues or revokes a controller's one-time activation token
+  /gateways/{id}/activation_token: issues a gateway's one-time activation token, and mails it
+  /gateways/{id}/localui-password: a gateway's local UI password
+  /gateways/{id}/ssh-password: a gateway's SSH password
+  # Reported by devices, not configured.
+  /controllers/{id}/operator_status: the provisioning status a controller's operator reports
+  # Records of what happened, which grow with time rather than describe configuration.
+  /alerts: alerts fired by monitors; netskopebwan_monitor manages what fires them
+  /alerts/{id}: alerts fired by monitors; netskopebwan_monitor manages what fires them
+  /networkevents: flow logs
+  # Public documents for verifying the API, not tenant configuration.
+  /ca/root: the hosted CA's public root certificate chain
+  /jwks.json: the keys that verify the tokens the API issues
 
 provider:
   name: netskopebwan
@@ -306,6 +340,34 @@ resources:
       method: PATCH
     delete:
       path: /gateway-templates/{id}
+      method: DELETE
+
+  monitor:
+    create:
+      path: /monitors
+      method: POST
+    read:
+      path: /monitors/{id}
+      method: GET
+    update:
+      path: /monitors/{id}
+      method: PATCH
+    delete:
+      path: /monitors/{id}
+      method: DELETE
+
+  notification_channel:
+    create:
+      path: /notification-channels
+      method: POST
+    read:
+      path: /notification-channels/{id}
+      method: GET
+    update:
+      path: /notification-channels/{id}
+      method: PATCH
+    delete:
+      path: /notification-channels/{id}
       method: DELETE
 
   ntp_config:
@@ -715,6 +777,24 @@ data_sources:
       path: /inventory-devices
       method: GET
 
+  monitor:
+    read:
+      path: /monitors/{id}
+      method: GET
+  monitors:
+    read:
+      path: /monitors
+      method: GET
+
+  notification_channel:
+    read:
+      path: /notification-channels/{id}
+      method: GET
+  notification_channels:
+    read:
+      path: /notification-channels
+      method: GET
+
   ntp_config:
     read:
       path: /ntp-configs/{id}
@@ -881,6 +961,17 @@ data_sources:
       method: GET
     schema:
       ignores: [data.has_active_network]
+
+  token:
+    x_terraform:
+      element: true
+    read:
+      path: /tokens
+      method: GET
+  tokens:
+    read:
+      path: /tokens
+      method: GET
 
   user:
     read:

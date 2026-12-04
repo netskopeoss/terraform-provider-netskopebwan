@@ -98,6 +98,52 @@ components:
 	require.ElementsMatch(t, []string{"fqdn", "name"}, slices.Sorted(maps.Keys(fqdn["properties"].(map[string]any))))
 }
 
+// A form the API writes through a component of its own — the PagerDuty channel
+// created with a routing key and read back without one — has to land in the same
+// block as the form read back, or the resource has a block nobody reads and one
+// nobody can set.
+func TestPrepNamesARequestFormAfterTheFormReadBack(t *testing.T) {
+	doc, warnings := runPrepOn(t, `
+components:
+  schemas:
+    ChannelEmail:
+      type: object
+      properties:
+        receivers: {type: array, items: {type: string}}
+    ChannelPagerDuty:
+      type: object
+      readOnly: true
+    ChannelPagerDutyCreate:
+      type: object
+      properties:
+        routing_key: {type: string, writeOnly: true}
+    Channel:
+      type: object
+      properties:
+        config:
+          oneOf:
+            - $ref: '#/components/schemas/ChannelEmail'
+            - $ref: '#/components/schemas/ChannelPagerDuty'
+    ChannelCreate:
+      type: object
+      properties:
+        config:
+          oneOf:
+            - $ref: '#/components/schemas/ChannelEmail'
+            - $ref: '#/components/schemas/ChannelPagerDutyCreate'
+`)
+
+	require.Empty(t, warnings)
+
+	for _, name := range []string{"Channel", "ChannelCreate"} {
+		properties, _ := schema(t, doc, name)["properties"].(map[string]any)
+		config, _ := properties["config"].(map[string]any)
+		forms, _ := config["properties"].(map[string]any)
+
+		require.ElementsMatch(t, []string{"email", "pager_duty"}, slices.Sorted(maps.Keys(forms)), name)
+	}
+}
+
 // TestPrepNamesBlocksFromTheDiscriminatorMapping covers the case the spec names
 // itself: a discriminator says which value selects which form, so the blocks take
 // those values as their names.
@@ -448,7 +494,69 @@ components:
 `)
 
 	require.NotEmpty(t, warnings)
-	require.Contains(t, warnings[0], "recursive $ref")
+	require.Contains(t, warnings[0], "refers to itself")
+}
+
+// A monitor's trigger is a tree of and/or/not nodes, each holding more triggers.
+// Terraform cannot type a value that contains itself, and the generator would
+// follow the cycle until it overflowed, so the whole tree is one JSON document —
+// while what refers to the cycle without being part of it stays typed.
+func TestPrepExposesARecursiveSchemaAsAJSONDocument(t *testing.T) {
+	doc, warnings := runPrepOn(t, `
+paths:
+  /monitors/{id}:
+    get:
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Monitor'}
+components:
+  schemas:
+    Monitor:
+      type: object
+      properties:
+        name: {type: string}
+        trigger: {$ref: '#/components/schemas/Trigger'}
+        severity: {$ref: '#/components/schemas/Severity'}
+    Severity:
+      type: string
+      enum: [LOW, HIGH]
+    Trigger:
+      description: Recursive trigger tree.
+      oneOf:
+        - $ref: '#/components/schemas/And'
+        - $ref: '#/components/schemas/Leaf'
+    And:
+      type: object
+      properties:
+        and:
+          type: array
+          items: {$ref: '#/components/schemas/Trigger'}
+    Leaf:
+      type: object
+      properties:
+        metric: {type: string}
+`)
+
+	// Trigger and And are each on the cycle; Leaf only hangs off it.
+	require.Len(t, warnings, 2)
+	require.Contains(t, warnings[0], "components.schemas.And: refers to itself")
+	require.Contains(t, warnings[1], "components.schemas.Trigger: refers to itself")
+
+	properties, _ := schema(t, doc, "Monitor")["properties"].(map[string]any)
+
+	trigger, _ := properties["trigger"].(map[string]any)
+	require.Equal(t, map[string]any{
+		"type":        "string",
+		"description": "Recursive trigger tree. " + RawJSONDescriptionSuffix,
+	}, trigger)
+
+	severity, _ := properties["severity"].(map[string]any)
+	require.Equal(t, "#/components/schemas/Severity", severity["$ref"], "a schema that does not recur keeps its type")
+
+	name, _ := properties["name"].(map[string]any)
+	require.Equal(t, "string", name["type"])
 }
 
 // runPrepClaiming is prep as `tfgen prep` runs it for a configuration that binds
@@ -791,4 +899,44 @@ components:
 
 	properties, _ := schema(t, doc, "MonitorFqdn")["properties"].(map[string]any)
 	require.NotContains(t, properties, "type")
+}
+
+// Every path the spec serves is either exposed or declined with a reason, so an
+// endpoint the API adds is named on the next run instead of going unnoticed.
+func TestPrepNamesEveryPathTheConfigurationDoesNotAccountFor(t *testing.T) {
+	doc := parse(t, `
+paths:
+  /monitors: {get: {}}
+  /monitors/{monitor-id}: {get: {}}
+  /alerts: {get: {}}
+  /site-commands: {post: {}}
+  /brand-new: {get: {}}
+`)
+
+	prep := NewPrep(doc)
+	prep.Account(
+		[]string{"/monitors", "/monitors/{monitor_id}", "/site-commands"},
+		map[string]string{
+			"/alerts":        "history, not configuration",
+			"/site-commands": "an action",
+			"/gone":          "removed upstream since",
+		},
+	)
+	prep.Run()
+
+	require.Equal(t, []string{
+		"/brand-new is in the spec, but generator_config.yml neither exposes it nor lists it in x_terraform_declined",
+		"/site-commands is exposed, and also declined in x_terraform_declined: drop one of the two",
+		"x_terraform_declined declines /gone, which the spec no longer has",
+	}, prep.Warnings, "a dashed placeholder is compared in the form the configuration writes it")
+}
+
+// Without a configuration there is nothing to account against.
+func TestPrepChecksNoCoverageWithoutAConfiguration(t *testing.T) {
+	_, warnings := runPrepOn(t, `
+paths:
+  /monitors: {get: {}}
+`)
+
+	require.Empty(t, warnings)
 }

@@ -18,19 +18,25 @@ import json, re
 live = json.load(open("openapi.json"))["paths"]
 cfg = open("generator_config.yml").read()
 paths = sorted(set(re.findall(r'^\s*path:\s*(\S+)', cfg, re.M)))
+declined = set(re.findall(r'^\s+(/\S*):', cfg, re.M))
 print("missing from the spec:")
 for p in paths:
     if p not in live:
         print("  ", p)
-print("\nin the spec, unused by the provider:")
+print("\nin the spec, neither exposed nor declined:")
 for p in sorted(live):
-    if p not in paths:
+    if p not in paths and p not in declined:
         print("  ", p)
 EOF
 ```
 
 Read both lists. The second one is where a rename hides: `/tags` disappearing at
-the same moment `/overlay-tags` appears is one change, not two.
+the same moment `/overlay-tags` appears is one change, not two. `make generate`
+prints the second list too, as prep warnings, along with any declined path the
+spec has dropped.
+
+A path the provider should not expose goes in `x_terraform_declined` at the top
+of `generator_config.yml`, with the reason, so it is not reported again.
 
 Note that prep renames dashed path parameters, so a spec path
 `/address-groups/{group-id}/...` legitimately appears in the configuration as

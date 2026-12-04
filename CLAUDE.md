@@ -54,6 +54,8 @@ checked whether the endpoint was renamed.
 
 Prep warnings are load-bearing. `tfgen: prep: generator_config claims a variant
 of /tags, which the spec does not have` is the same problem one step earlier.
+So is a path that is "neither exposed nor declined": the spec gained an endpoint.
+Expose it, or list it in `x_terraform_declined` with the reason it stays out.
 
 ## What the generators guarantee, and what they cannot
 
