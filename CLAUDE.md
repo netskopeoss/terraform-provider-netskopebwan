@@ -183,9 +183,6 @@ Two things learned the hard way:
   "pre-release" stops the Terraform registry ingesting it at all. `.goreleaser.yml`
   says so where someone would otherwise re-add the flag.
 
-A prerelease build refuses to configure until the practitioner acknowledges its
-exact version with `enable_pre_release` — see `internal/provider/provider.go`.
-
 ## Commits
 
 Explain why, not what; the diff covers what. `git log` is the house style — the

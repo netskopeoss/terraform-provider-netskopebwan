@@ -93,9 +93,8 @@ release:
   #
   # Nothing is lost by leaving it off. What keeps an alpha from being installed
   # by accident is the version itself: Terraform matches a prerelease only for an
-  # exact constraint, and the provider then refuses to configure until that
-  # version is acknowledged (see PreReleaseArgument in internal/provider). The
-  # flag was only ever cosmetic, and its cost is the release not existing.
+  # exact constraint. The flag was only ever cosmetic, and its cost is the
+  # release not existing.
   extra_files:
     - glob: "terraform-registry-manifest.json"
       name_template: "{{ .ProjectName }}_{{ .Version }}_manifest.json"

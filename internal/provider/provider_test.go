@@ -2,8 +2,6 @@ package provider
 
 import (
 	"context"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -285,57 +283,9 @@ func TestEveryRawObjectIsNamedAndGated(t *testing.T) {
 	}
 }
 
-// TestProviderStatesItsStability covers the two places a practitioner can meet
-// this provider: the registry's home page, which tfplugindocs renders from the
-// provider schema, and the README. Both carry the same notice.
-func TestProviderStatesItsStability(t *testing.T) {
-	ctx := context.Background()
-
-	resp := &provider.SchemaResponse{}
-	newProvider(t).Schema(ctx, provider.SchemaRequest{}, resp)
-
-	require.False(t, resp.Diagnostics.HasError(), "%v", resp.Diagnostics)
-
-	plain := strings.ReplaceAll(stabilityNotice, "{constraint}", versionConstraint)
-
-	require.Contains(t, resp.Schema.Description, plain)
-
-	// docs/index.md renders the markdown description, where the notice is a
-	// registry callout. The callout opens with a tilde, and the registry reads a
-	// second one in the same paragraph as strikethrough, striking out everything
-	// between them: the version constraint has to be code, and nothing else in the
-	// description may carry a tilde.
-	markdown := resp.Schema.MarkdownDescription
-
-	require.Contains(t, markdown, "~> "+strings.ReplaceAll(stabilityNotice, "{constraint}", "`"+versionConstraint+"`"))
-	require.Equal(t, 2, strings.Count(markdown, "~"), "the callout's own and the one inside the code span")
-	require.Contains(t, markdown, "`"+versionConstraint+"`")
-
-	// The notice says what acknowledging a prerelease accepts, not only that one
-	// has to be acknowledged.
-	require.Contains(t, stabilityNotice, "Setting it accepts that instability")
-	require.Contains(t, stabilityNotice, "NOT covered by the provider's backward-compatibility guarantees")
-
-	readme, err := os.ReadFile(filepath.Join("..", "..", "README.md"))
-	require.NoError(t, err)
-
-	// The README wraps the notice across lines, quotes it as a callout and marks up
-	// the arguments it names, so it is the words that have to match rather than the
-	// layout. Only the quoting is stripped, not every ">": the notice names a "~>"
-	// constraint.
-	lines := strings.Split(string(readme), "\n")
-	for i, line := range lines {
-		lines[i] = strings.TrimPrefix(strings.TrimSpace(line), "> ")
-	}
-
-	prose := strings.Join(strings.Fields(strings.ReplaceAll(strings.Join(lines, " "), "`", "")), " ")
-
-	require.Contains(t, prose, plain)
-}
-
 // configure runs Configure against a provider stamped with version, with the
-// prerelease acknowledgement set to acknowledged (empty meaning unset).
-func configure(t *testing.T, version, acknowledged string) *provider.ConfigureResponse {
+// endpoint and token supplied through the environment.
+func configure(t *testing.T, version string) *provider.ConfigureResponse {
 	t.Helper()
 
 	ctx := context.Background()
@@ -354,13 +304,6 @@ func configure(t *testing.T, version, acknowledged string) *provider.ConfigureRe
 		members[name] = tftypes.NewValue(attributeType, nil)
 	}
 
-	if acknowledged != "" {
-		members[PreReleaseArgument] = tftypes.NewValue(tftypes.String, acknowledged)
-	}
-
-	// The endpoint and token come from the environment, so a configuration that
-	// gets past the gate reaches the checks after it rather than stopping on
-	// arguments this test is not about.
 	t.Setenv("BWAN_ENDPOINT", "https://tenant.example.com")
 	t.Setenv("BWAN_TOKEN", "token")
 
@@ -370,73 +313,6 @@ func configure(t *testing.T, version, acknowledged string) *provider.ConfigureRe
 	}, resp)
 
 	return resp
-}
-
-// TestPreReleaseHasToBeAcknowledged covers the gate on a prerelease build: it
-// refuses to configure until the configuration names the version it is running,
-// which is the version the practitioner is told about in the error rather than in
-// the generated documentation, where no tag exists yet to name.
-func TestPreReleaseHasToBeAcknowledged(t *testing.T) {
-	unacknowledged := configure(t, "1.0.0-alpha.1", "")
-
-	require.True(t, unacknowledged.Diagnostics.HasError())
-	require.Equal(t, "This provider is a prerelease", unacknowledged.Diagnostics.Errors()[0].Summary())
-
-	detail := unacknowledged.Diagnostics.Errors()[0].Detail()
-	require.Contains(t, detail, "Version 1.0.0-alpha.1 is a prerelease")
-	require.Contains(t, detail, PreReleaseArgument+` = "1.0.0-alpha.1"`)
-	require.Contains(t, detail, `version = "~> 0.0"`, "the released line is the way out")
-	require.Nil(t, unacknowledged.ResourceData, "nothing is configured behind the gate")
-
-	// The gate is an acceptance, not a checkbox: what setting it costs has to be
-	// said where it is asked for, the same way the raw opt-ins say it.
-	require.Contains(t, detail, "accepts the instability")
-	require.Contains(t, detail, "not covered by the provider's backward-compatibility guarantees")
-
-	schemaResp := &provider.SchemaResponse{}
-	newProvider(t).Schema(context.Background(), provider.SchemaRequest{}, schemaResp)
-
-	argument, ok := schemaResp.Schema.Attributes[PreReleaseArgument]
-	require.True(t, ok)
-	require.Contains(t, argument.GetDescription(), "explicit acceptance of the instability")
-	require.Contains(t, argument.GetDescription(), "NOT covered by the provider's backward-compatibility guarantees")
-
-	// The right version opens the gate, and only that version.
-	acknowledged := configure(t, "1.0.0-alpha.1", "1.0.0-alpha.1")
-	require.False(t, acknowledged.Diagnostics.HasError(), "%v", acknowledged.Diagnostics)
-	require.NotNil(t, acknowledged.ResourceData)
-
-	// A v prefix and surrounding space are how the version is written elsewhere,
-	// so they are not worth an error.
-	require.False(t, configure(t, "1.0.0-alpha.1", " v1.0.0-alpha.1 ").Diagnostics.HasError())
-
-	stale := configure(t, "1.0.0-alpha.2", "1.0.0-alpha.1")
-	require.True(t, stale.Diagnostics.HasError())
-	require.Equal(t, "A different prerelease is acknowledged", stale.Diagnostics.Errors()[0].Summary())
-	require.Contains(t, stale.Diagnostics.Errors()[0].Detail(), "the provider being run is 1.0.0-alpha.2")
-}
-
-// TestReleasedVersionsAreNotGated keeps the gate off everything that is not a
-// prerelease: a released version, and a build from a working tree, which stamps
-// no version at all and is what the acceptance tests and dev overrides run.
-func TestReleasedVersionsAreNotGated(t *testing.T) {
-	released := configure(t, "1.0.0", "")
-	require.False(t, released.Diagnostics.HasError(), "%v", released.Diagnostics)
-	require.Empty(t, released.Diagnostics.Warnings())
-
-	development := configure(t, "dev", "")
-	require.False(t, development.Diagnostics.HasError(), "%v", development.Diagnostics)
-	require.Empty(t, development.Diagnostics.Warnings())
-
-	// An acknowledgement left behind after upgrading to a release is not an
-	// error, but it is not doing anything either.
-	upgraded := configure(t, "1.0.0", "1.0.0-alpha.1")
-	require.False(t, upgraded.Diagnostics.HasError(), "%v", upgraded.Diagnostics)
-	require.Len(t, upgraded.Diagnostics.Warnings(), 1)
-	require.Contains(t, upgraded.Diagnostics.Warnings()[0].Detail(), "does nothing here and can be removed")
-
-	// A development build says nothing about an argument it does not enforce.
-	require.Empty(t, configure(t, "dev", "1.0.0-alpha.1").Diagnostics.Warnings())
 }
 
 func TestProviderSchemaOffersAnOptInPerRawFeature(t *testing.T) {

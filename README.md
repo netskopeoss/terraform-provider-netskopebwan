@@ -3,17 +3,6 @@
 Terraform provider for Netskope Borderless WAN, generated from the BWAN v2
 OpenAPI document that the REST gateway itself serves.
 
-> [!WARNING]
-> 1.x resources, data sources and attributes are generated from the BWAN v2
-> OpenAPI specification, which is itself still changing, so any of them may be
-> renamed, reshaped or removed from one prerelease to the next, and a
-> configuration or state written against one may need reworking for the next.
-> Until 1.0.0 is released, ask for `version = "~> 0.0"`. Terraform installs a
-> prerelease only for an exact version, and a prerelease then refuses to configure
-> until that same version is acknowledged with the `enable_pre_release` argument,
-> so nobody runs the 1.x line by accident. Setting it accepts that instability: a
-> prerelease is NOT covered by the provider's backward-compatibility guarantees.
-
 Nothing here is written per resource. Adding an object to the provider means
 adding an entry to [`generator_config.yml`](generator_config.yml).
 
@@ -206,33 +195,9 @@ terraform {
   required_providers {
     netskopebwan = {
       source  = "netskopeoss/netskopebwan"
-      version = "~> 0.0" # the released line; 1.x is still a prerelease
+      version = "~> 0.0"
     }
   }
-}
-```
-
-Running a 1.x prerelease takes two steps, and both name the same version — a
-prerelease is not installed by `~>` or `>=`, and refuses to configure until the
-version it is running is acknowledged. Acknowledging it accepts what a prerelease
-is: nothing in that version's schema is covered by the provider's
-backward-compatibility guarantees, and the next prerelease may rename, reshape or
-remove any part of it. Substitute whichever prerelease you mean; `terraform init`
-records what it installed in `.terraform.lock.hcl`, and an unacknowledged
-prerelease says which version it wants in the error it raises:
-
-```hcl
-terraform {
-  required_providers {
-    netskopebwan = {
-      source  = "netskopeoss/netskopebwan"
-      version = "= 1.0.0-alpha.1"
-    }
-  }
-}
-
-provider "netskopebwan" {
-  enable_pre_release = "1.0.0-alpha.1" # the same version, verbatim
 }
 ```
 
@@ -354,9 +319,9 @@ make release VERSION=v1.2.3-alpha.1   # a prerelease
 
 A prerelease is published as an ordinary GitHub release, not a GitHub
 "pre-release". The flag would be nothing but cosmetic — Terraform installs a
-prerelease only for an exact version, and the provider refuses to configure until
-that version is acknowledged — and it stops the registry ingesting the version at
-all, which is how `v1.0.0-alpha.1` came to exist on GitHub and nowhere else.
+prerelease only for an exact version — and it stops the registry ingesting the
+version at all, which is how `v1.0.0-alpha.1` came to exist on GitHub and nowhere
+else.
 
 Nothing about that is undoable once the registry has picked the version up, so
 the target refuses to run on anything it is not sure about. It requires the
